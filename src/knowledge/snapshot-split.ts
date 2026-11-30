@@ -40,7 +40,12 @@ export interface SnapshotFile {
 const MAX_FILE_CHARS = 16000;
 const MAX_TOTAL_FILE_CHARS = 120000;
 
-/** Tail may grow to this fraction of the base before everything re-folds. */
+/** Tail may grow to this fraction of the base before everything re-folds.
+ *  Both sides are measured as rendered: the base as the text actually sent
+ *  (bounded by MAX_TOTAL_FILE_CHARS plus any files held in full), the tail
+ *  as what it would add to the request. Measuring the base as the sum of
+ *  every file instead let a large project carry about 42k uncached tokens
+ *  on every request, re-billed on each search or page-read round (Nov 2026). */
 const REFOLD_RATIO = 0.35;
 
 interface FoldState {
@@ -48,6 +53,8 @@ interface FoldState {
   contents: Map<string, string>;
   /** The rendered base snapshot, reused verbatim for byte-stable caching */
   baseText: string;
+  /** Requested files the base carries untruncated */
+  full: Set<string>;
 }
 
 let fold: FoldState | null = null;
@@ -57,8 +64,10 @@ let fold: FoldState | null = null;
  * the howto rendered into the snapshot header). Omitted files used to be a
  * dead end the person had to bridge by hand-pasting code out of the Files
  * tab; now the assistant asks the Builder instead. Requested files ride in
- * the volatile tail UNTRUNCATED until the next fold, whose content budget
- * then keeps them ahead of mere recency.
+ * the volatile tail UNTRUNCATED until the next fold, then stay UNTRUNCATED
+ * in the base, where they are cached instead of re-sent at full price every
+ * turn. The request stands for the session: a long file asked for once is
+ * not cut back to its first 16k characters a few edits later.
  */
 let requestedPaths = new Set<string>();
 
@@ -75,6 +84,10 @@ export function resetSnapshotFold(): void {
 
 const promptCost = (content: string) => Math.min(content.length, MAX_FILE_CHARS);
 
+/** What a file adds to the volatile tail, as rendered */
+const tailCost = (f: SnapshotFile) =>
+  isNamedOnly(f) ? 0 : requestedPaths.has(f.path) ? f.content.length : promptCost(f.content);
+
 /**
  * Returns the frozen base snapshot (for the cached system segment) and the
  * files changed since the fold (for the volatile per-turn context).
@@ -83,13 +96,16 @@ export function splitProjectSnapshot(
   files: SnapshotFile[],
 ): { baseText: string; changedFiles: SnapshotFile[] } {
   const refold = () => {
+    // Requests for files that no longer exist (a project switch) fall away
+    const paths = new Set(files.map(f => f.path));
+    requestedPaths = new Set([...requestedPaths].filter(p => paths.has(p)));
     fold = {
       contents: new Map(files.map(f => [f.path, f.content])),
+      // The fresh base carries the requested files whole (the budget keeps
+      // them first), so they are cached from here on.
       baseText: formatProjectFilesForPrompt(files, requestedPaths),
+      full: new Set(requestedPaths),
     };
-    // The fresh base carries the requested files with bodies (the budget
-    // keeps them first) — the standing request has served its purpose.
-    requestedPaths = new Set();
     return { baseText: fold.baseText, changedFiles: [] };
   };
 
@@ -101,12 +117,15 @@ export function splitProjectSnapshot(
     if (!currentPaths.has(path)) return refold();
   }
 
+  // In the tail: anything edited since the fold, and anything asked for
+  // that the base does not already carry whole.
   const changedFiles = files.filter(
-    f => fold!.contents.get(f.path) !== f.content || requestedPaths.has(f.path),
+    f =>
+      fold!.contents.get(f.path) !== f.content ||
+      (requestedPaths.has(f.path) && !fold!.full.has(f.path)),
   );
-  const changedChars = changedFiles.reduce((sum, f) => sum + promptCost(f.content), 0);
-  const baseChars = [...fold.contents.values()].reduce((sum, c) => sum + promptCost(c), 0);
-  if (changedChars > REFOLD_RATIO * Math.max(baseChars, 1)) return refold();
+  const changedChars = changedFiles.reduce((sum, f) => sum + tailCost(f), 0);
+  if (changedChars > REFOLD_RATIO * Math.max(fold.baseText.length, 1)) return refold();
 
   return { baseText: fold.baseText, changedFiles };
 }
@@ -216,7 +235,7 @@ export function formatProjectFilesForPrompt(
       sections.push(`- ${file.path} (contents omitted — ask for it with a NEED-FILES line before changing it)`);
       continue;
     }
-    sections.push(...fileBody(file));
+    sections.push(...fileBody(file, requested?.has(file.path)));
   }
 
   return sections.join('\n');
