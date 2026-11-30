@@ -9,10 +9,11 @@ import { KeyRound, MessageCircleHeart, X } from 'lucide-react';
 
 /**
  * The community plan's edge, handled with warmth. Free building has a weekly
- * token budget (server-enforced in the llm-proxy). When someone gets close
- * to it — or hits it — this banner explains what happened and offers the
- * two honest paths: come back when the budget resets, or add a personal API
- * key and keep going without limits.
+ * token budget and a daily one inside it (both server-enforced in the
+ * llm-proxy). When someone gets close to either, or hits it, this banner
+ * explains what happened and offers the honest paths: come back when it
+ * resets, add a personal API key, or, for a big project with daily changes,
+ * use the Builder for design and do the day-to-day coding elsewhere.
  *
  * The "almost there" nudge is dismissible per day; the "you've hit it"
  * state stays until the week rolls over, because the composer genuinely
@@ -46,10 +47,20 @@ function resetLabel(): string {
   return `${time} ${day}`;
 }
 
+/** The daily budget resets at 00:00 UTC; name that moment in local time */
+function dayResetLabel(): string {
+  const now = new Date();
+  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  const time = reset.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `${time} ${reset.toDateString() === now.toDateString() ? 'today' : 'tomorrow'}`;
+}
+
 export function CommunityBudgetBanner() {
   const active = useCommunityStore(s => s.active);
   const weeklyBudget = useCommunityStore(s => s.weeklyBudget);
   const usedThisWeek = useCommunityStore(s => s.usedThisWeek);
+  const dailyBudget = useCommunityStore(s => s.dailyBudget);
+  const usedToday = useCommunityStore(s => s.usedToday);
   const hasOwnKey = useProviderStore(s => !!s.apiKeys['claude']);
   const userEmail = useAuthStore(s => s.user?.email);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -64,8 +75,15 @@ export function CommunityBudgetBanner() {
   // Builders on their own key never see budget talk
   if (!active || hasOwnKey || weeklyBudget <= 0) return null;
 
-  const ratio = usedThisWeek / weeklyBudget;
-  const exhausted = ratio >= 1;
+  const weekRatio = usedThisWeek / weeklyBudget;
+  const dayRatio = dailyBudget > 0 ? usedToday / dailyBudget : 0;
+  const weekOut = weekRatio >= 1;
+  // The week wins when both are spent: it is the longer wait
+  const dayOut = !weekOut && dayRatio >= 1;
+  const exhausted = weekOut || dayOut;
+  // Which budget the "almost there" nudge is about: whichever is closer
+  const dayNudge = dayRatio >= weekRatio;
+  const ratio = Math.max(weekRatio, dayRatio);
   if (!exhausted && (ratio < NUDGE_AT || dismissed)) return null;
 
   const dismiss = () => {
@@ -98,15 +116,29 @@ export function CommunityBudgetBanner() {
       <div className="flex items-start gap-3">
         <div className="flex-1 space-y-1">
           <p className="text-sm">
-            {exhausted
+            {weekOut
               ? `You've used this week's free community building — it resets at ${resetLabel()}.`
-              : `You've used ${Math.min(99, Math.round(ratio * 100))}% of this week's free community building.`}
+              : dayOut
+                ? `You've used today's free community building. It resets at ${dayResetLabel()}.`
+                : `You've used ${Math.min(99, Math.round(ratio * 100))}% of ${dayNudge ? "today's" : "this week's"} free community building.`}
           </p>
           <p className="text-xs text-muted-foreground">
-            {exhausted
+            {weekOut
               ? 'Your project is safe — you can keep editing files and previewing. To keep building with AI before then, add your own API key (you pay your provider directly, no weekly cap).'
-              : 'Big builds use more of it than small edits. If you want to keep going past the weekly budget, you can add your own API key anytime.'}
+              : dayOut
+                ? 'Your project is safe, and you can keep editing files and previewing. To keep building with AI today, add your own API key and build with any model it covers (Claude, OpenAI, or many others through OpenRouter; you pay them directly, no daily cap), or run a model on your own computer.'
+                : dayNudge
+                  ? 'Big projects and long sessions use it fastest. It resets every day. To keep going past it, add your own API key and build with any model it covers, or run a model on your own computer.'
+                  : 'Big builds use more of it than small edits. If you want to keep going past the weekly budget, you can add your own API key anytime.'}
           </p>
+          {(dayOut || (!exhausted && dayNudge)) && (
+            <p className="text-xs text-muted-foreground">
+              If this is a big project, or you're making lots of changes every day, consider
+              using the Builder for design inspiration and first versions, and doing the
+              day-to-day coding elsewhere. Connect a code repository and your work goes with
+              you.
+            </p>
+          )}
         </div>
         <Button
           size="sm"
@@ -115,7 +147,7 @@ export function CommunityBudgetBanner() {
           onClick={() => setSettingsOpen(true)}
         >
           <KeyRound className="size-3.5 mr-1.5" />
-          Add your own key
+          Keys and models
         </Button>
         {!exhausted && (
           <button
@@ -128,7 +160,7 @@ export function CommunityBudgetBanner() {
         )}
       </div>
 
-      {exhausted && (
+      {weekOut && (
         <div className="mt-2.5 border-t border-primary/20 pt-2.5 space-y-2">
           {noteState === 'sent' ? (
             <p className="text-xs text-muted-foreground">

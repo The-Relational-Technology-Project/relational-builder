@@ -24,6 +24,20 @@ the reasoning; the numbers in this section are current.)*
   workshop day or a long weekend build — exactly the moments a wall hurts
   most. A weekly pool of the same expected spend absorbs those and gives
   a reset moment people can plan around.
+- **Daily budget (added 2026-11-30): 5,000,000 tokens per UTC day**, inside
+  the weekly 20M, enforced in the same `llm-proxy` gate
+  (`community_members.daily_token_budget`; existing overrides were set to a
+  quarter of the member's week). It came back because a builder on a very
+  large project could spend most of a week's budget in one day (12M tokens,
+  about $37) with no signal until the weekly wall, then be locked out for
+  six days. Now a heavy day pauses until midnight UTC. The banner nudges at
+  80% of the day, and both the banner and the proxy's 429 name the ways
+  on: an own API key, another model in Settings (including a local one),
+  and, for big projects with daily changes, using the Builder for design
+  and first versions and coding elsewhere through a connected repo. For a
+  workshop day, raise the member's `daily_token_budget` and set it back
+  after. In-app AI (`app-capabilities`) and voice (`transcribe`) still gate
+  on the week only, so a builder's paused day never breaks a live app.
 - **Hosting:** 10 live sites per builder (plus 10 unlisted previews), 20MB
   per site, 512KB per file, 150 files — `publish-site`. Sites live as
   text in Postgres with the newest 5 versions kept, so the theoretical

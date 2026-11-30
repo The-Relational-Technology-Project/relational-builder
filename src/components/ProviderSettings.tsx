@@ -62,6 +62,12 @@ export function ProviderSettings({ open: controlledOpen, onOpenChange, hideTrigg
   const regionMode = useRegionStore(s => s.mode);
   const weeklyBudget = useCommunityStore(s => s.weeklyBudget);
   const usedThisWeek = useCommunityStore(s => s.usedThisWeek);
+  const dailyBudget = useCommunityStore(s => s.dailyBudget);
+  const usedToday = useCommunityStore(s => s.usedToday);
+  const todayLine =
+    dailyBudget > 0
+      ? ` Today: ${formatTokens(usedToday)} of ${formatTokens(dailyBudget)} (resets 00:00 UTC).`
+      : '';
   const refreshUsage = useCommunityStore(s => s.refreshUsage);
 
   // Community access and Claude BYOK share the claude provider under the
@@ -193,7 +199,7 @@ export function ProviderSettings({ open: controlledOpen, onOpenChange, hideTrigg
                 Free building, covered by the Relational Tech Project. Both plans draw on
                 the same weekly budget
                 {weeklyBudget > 0
-                  ? `: ${formatTokens(usedThisWeek)} of ${formatTokens(weeklyBudget)} tokens used this week (resets Monday 00:00 UTC).`
+                  ? `: ${formatTokens(usedThisWeek)} of ${formatTokens(weeklyBudget)} tokens used this week (resets Monday 00:00 UTC).${todayLine}`
                   : '.'}
               </p>
             </div>
@@ -225,7 +231,7 @@ export function ProviderSettings({ open: controlledOpen, onOpenChange, hideTrigg
               </p>
               {weeklyBudget > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  This week: {formatTokens(usedThisWeek)} of {formatTokens(weeklyBudget)} tokens used (resets Monday 00:00 UTC).
+                  This week: {formatTokens(usedThisWeek)} of {formatTokens(weeklyBudget)} tokens used (resets Monday 00:00 UTC).{todayLine}
                 </p>
               )}
               {claudeKeySet && (

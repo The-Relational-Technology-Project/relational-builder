@@ -40,6 +40,10 @@ interface CommunityState {
   weeklyBudget: number;
   /** Tokens used since this week's Monday 00:00 UTC */
   usedThisWeek: number;
+  /** Tokens allowed per UTC day, inside the weekly budget (0 = no daily cap known) */
+  dailyBudget: number;
+  /** Tokens used since 00:00 UTC today */
+  usedToday: number;
   checked: boolean;
 
   check: () => Promise<void>;
@@ -56,11 +60,12 @@ export function weekStartUtc(now = new Date()): string {
     .slice(0, 10);
 }
 
-/** This week's usage rows (one per day), summed the way the llm-proxy gate sums them */
-async function fetchUsedThisWeek(): Promise<number> {
-  if (!builderClient) return 0;
-  const tokensOf = (rows: Record<string, unknown>[] | null) =>
-    (rows ?? []).reduce(
+/** This week's usage rows (one per day), summed the way the llm-proxy gate
+ *  sums them: the week so far, and today on its own */
+async function fetchUsage(): Promise<{ usedThisWeek: number; usedToday: number }> {
+  if (!builderClient) return { usedThisWeek: 0, usedToday: 0 };
+  const tokensOf = (rows: Record<string, unknown>[] | null, day?: string) =>
+    (rows ?? []).filter(row => !day || row.day === day).reduce(
       (sum, row) =>
         sum +
         Number(row.input_tokens ?? 0) +
@@ -72,28 +77,35 @@ async function fetchUsedThisWeek(): Promise<number> {
   const [{ data: usage }, { data: profileUsage }] = await Promise.all([
     builderClient
       .from('community_usage')
-      .select('input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens')
+      .select('day, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens')
       .gte('day', weekStartUtc()),
     // The builder's page builds outside the budget (metered as <model>:profile)
     builderClient
       .from('community_usage_models')
-      .select('input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens')
+      .select('day, input_tokens, output_tokens, cache_creation_tokens, cache_read_tokens')
       .gte('day', weekStartUtc())
       .like('model', '%:profile'),
   ]);
-  return Math.max(0, tokensOf(usage) - tokensOf(profileUsage));
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    usedThisWeek: Math.max(0, tokensOf(usage) - tokensOf(profileUsage)),
+    usedToday: Math.max(0, tokensOf(usage, today) - tokensOf(profileUsage, today)),
+  };
 }
 
 export const useCommunityStore = create<CommunityState>()((set) => ({
   active: false,
   weeklyBudget: 0,
   usedThisWeek: 0,
+  dailyBudget: 0,
+  usedToday: 0,
   checked: false,
 
   check: async () => {
     const user = useAuthStore.getState().user;
+    const none = { active: false, weeklyBudget: 0, usedThisWeek: 0, dailyBudget: 0, usedToday: 0, checked: true };
     if (!builderClient || !user) {
-      set({ active: false, weeklyBudget: 0, usedThisWeek: 0, checked: true });
+      set(none);
       return;
     }
 
@@ -101,11 +113,11 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
     // passcode self-enrollment is retired.
     const { data: member } = await builderClient
       .from('community_members')
-      .select('weekly_token_budget')
+      .select('*')
       .maybeSingle();
 
     if (!member) {
-      set({ active: false, weeklyBudget: 0, usedThisWeek: 0, checked: true });
+      set(none);
       return;
     }
 
@@ -115,7 +127,8 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
     set({
       active: true,
       weeklyBudget: Number(member.weekly_token_budget ?? 0),
-      usedThisWeek: await fetchUsedThisWeek(),
+      dailyBudget: Number(member.daily_token_budget ?? 0),
+      ...(await fetchUsage()),
       checked: true,
     });
 
@@ -147,7 +160,7 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
   refreshUsage: async () => {
     if (!useCommunityStore.getState().active) return;
     try {
-      set({ usedThisWeek: await fetchUsedThisWeek() });
+      set(await fetchUsage());
     } catch {
       // A missed refresh just leaves the last reading in place
     }

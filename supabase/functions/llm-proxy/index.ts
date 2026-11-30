@@ -472,7 +472,7 @@ async function checkCommunityAccess(
   const svc = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   const memberRes = await fetch(
-    `${supabaseUrl}/rest/v1/community_members?email=eq.${encodeURIComponent(email)}&select=weekly_token_budget`,
+    `${supabaseUrl}/rest/v1/community_members?email=eq.${encodeURIComponent(email)}&select=*`,
     { headers: svc },
   );
   const members = memberRes.ok ? await memberRes.json() : [];
@@ -485,6 +485,9 @@ async function checkCommunityAccess(
   // Generous by design: early adopters deserve great experiences. The DB row
   // can still lower (or raise) any individual member's budget.
   const budget = Number(members[0].weekly_token_budget ?? 20000000);
+  // A daily budget sits inside the weekly one (Nov 2026): a heavy day pauses
+  // until midnight UTC instead of spending the whole week by Tuesday.
+  const dailyBudget = Number(members[0].daily_token_budget ?? 5000000);
 
   // The gate counts ALL token traffic — input, output, and cache writes/reads
   // (Aug 19 2026; previously input+output only). Cache tokens were ~78% of
@@ -496,9 +499,11 @@ async function checkCommunityAccess(
   //
   // The budget is weekly (since Sept 2026): usage rows stay per-day, and the
   // gate sums every day since Monday 00:00 UTC.
-  const tokensOf = (rows: unknown) =>
+  const tokensOf = (rows: unknown, day?: string) =>
     Array.isArray(rows)
-      ? rows.reduce(
+      ? rows
+          .filter((row: Record<string, unknown>) => !day || row.day === day)
+          .reduce(
           (sum: number, row: Record<string, unknown>) =>
             sum +
             Number(row.input_tokens ?? 0) +
@@ -511,18 +516,20 @@ async function checkCommunityAccess(
   const weekStart = weekStartUtc();
   const [usageRes, profileRes] = await Promise.all([
     fetch(
-      `${supabaseUrl}/rest/v1/community_usage?email=eq.${encodeURIComponent(email)}&day=gte.${weekStart}&select=input_tokens,output_tokens,cache_creation_tokens,cache_read_tokens`,
+      `${supabaseUrl}/rest/v1/community_usage?email=eq.${encodeURIComponent(email)}&day=gte.${weekStart}&select=day,input_tokens,output_tokens,cache_creation_tokens,cache_read_tokens`,
       { headers: svc },
     ),
     // Builder-page traffic is in the aggregate too; it comes back out here
     fetch(
-      `${supabaseUrl}/rest/v1/community_usage_models?email=eq.${encodeURIComponent(email)}&day=gte.${weekStart}&model=like.${encodeURIComponent('*' + PROFILE_METER_SUFFIX)}&select=requests,input_tokens,output_tokens,cache_creation_tokens,cache_read_tokens`,
+      `${supabaseUrl}/rest/v1/community_usage_models?email=eq.${encodeURIComponent(email)}&day=gte.${weekStart}&model=like.${encodeURIComponent('*' + PROFILE_METER_SUFFIX)}&select=day,requests,input_tokens,output_tokens,cache_creation_tokens,cache_read_tokens`,
       { headers: svc },
     ),
   ]);
   const usage = usageRes.ok ? await usageRes.json() : [];
   const profileUsage = profileRes.ok ? await profileRes.json() : [];
   const used = tokensOf(usage) - tokensOf(profileUsage);
+  const today = new Date().toISOString().slice(0, 10);
+  const usedToday = tokensOf(usage, today) - tokensOf(profileUsage, today);
 
   // The builder's own page: outside the weekly budget, under its own cap
   const projectId = String(opts.projectId ?? '');
@@ -542,6 +549,19 @@ async function checkCommunityAccess(
   if (used >= budget) {
     return {
       error: "You've reached this week's community building budget — it resets Monday at midnight UTC (Sunday evening in the Americas). Thanks for building!",
+      status: 429,
+    };
+  }
+
+  // Checked after the week, so a spent week gets the weekly words. These
+  // words reach the chat as written, including in a browser still running
+  // an older Builder, so they carry the whole message on their own.
+  if (dailyBudget > 0 && usedToday >= dailyBudget) {
+    return {
+      error:
+        "You've used today's free community building. It resets at midnight UTC (late afternoon or evening in the Americas), and your project is safe. " +
+        'To keep building here today, add your own API key in Settings and build with any model it covers (Claude, OpenAI, or many others through OpenRouter; you pay them directly), or run a model on your own computer. ' +
+        "If this is a big project, or you're making lots of changes every day, consider using the Builder for design inspiration and first versions, and doing the day-to-day coding elsewhere: connect a code repository and your work goes with you.",
       status: 429,
     };
   }
