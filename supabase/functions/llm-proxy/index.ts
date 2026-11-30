@@ -1120,6 +1120,10 @@ async function proxyAnthropic(
       // tool input as it arrives so a human progress line ("Searching the
       // web: …") can ride the reasoning channel when the call fires.
       const toolBlocks = new Map<number, { name: string; json: string; server?: string }>();
+      // How many times the model searched, read a page or called city data
+      // this turn: each one is another full read of the prompt. Logged
+      // (counts only, never content) so a costly turn can be explained.
+      const toolCalls: Record<string, number> = {};
       const mcpLabels = new Map(mcpServers.map((s) => [s.name, s.label]));
 
       try {
@@ -1223,6 +1227,8 @@ async function proxyAnthropic(
               ) {
                 const block = toolBlocks.get(Number(parsed.index))!;
                 toolBlocks.delete(Number(parsed.index));
+                const kind = block.server !== undefined ? 'mcp' : block.name || 'tool';
+                toolCalls[kind] = (toolCalls[kind] ?? 0) + 1;
                 let note = block.name === 'web_fetch' ? '\n[Reading a web page]\n' : '\n[Searching the web]\n';
                 if (block.server !== undefined) {
                   // "arcgis__query_data" → "query data", against the city's name
@@ -1258,6 +1264,18 @@ async function proxyAnthropic(
             cacheWriteTokens,
             cacheReadTokens,
             meterModel(servedModel, communityProfile),
+          );
+          console.log(
+            'turn-usage ' +
+              JSON.stringify({
+                model: servedModel,
+                project: typeof body.project_id === 'string' ? body.project_id.slice(0, 8) : null,
+                input: inputTokens,
+                output: outputTokens,
+                cache_write: cacheWriteTokens,
+                cache_read: cacheReadTokens,
+                tools: toolCalls,
+              }),
           );
         }
         pumpDone();
