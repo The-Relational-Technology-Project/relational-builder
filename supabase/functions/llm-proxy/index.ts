@@ -443,7 +443,7 @@ async function isOwnProfileProject(
 async function checkCommunityAccess(
   token: string,
   model: string,
-  opts: { requiredKeyEnv?: string; skipModelCheck?: boolean; projectId?: string } = {},
+  opts: { requiredKeyEnv?: string; skipModelCheck?: boolean; projectId?: string; followUp?: boolean } = {},
 ): Promise<CommunityGate> {
   const requiredKeyEnv = opts.requiredKeyEnv ?? 'ANTHROPIC_COMMUNITY_KEY';
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -546,7 +546,14 @@ async function checkCommunityAccess(
     return { email, profile: true };
   }
 
-  if (used >= budget) {
+  // A turn under way gets to finish. The Builder marks its own follow-ups
+  // to an ask (a continuation, files the model asked for, an automatic
+  // fix), and those pass a spent budget until the allowance below is used
+  // too. A new ask waits for the reset. The flag comes from the browser, so
+  // the allowance is the bound on anyone setting it by hand.
+  const grace = opts.followUp ? FOLLOW_UP_GRACE_TOKENS : 0;
+
+  if (used >= budget + grace) {
     return {
       error: "You've reached this week's community building budget — it resets Monday at midnight UTC (Sunday evening in the Americas). Thanks for building!",
       status: 429,
@@ -556,7 +563,7 @@ async function checkCommunityAccess(
   // Checked after the week, so a spent week gets the weekly words. These
   // words reach the chat as written, including in a browser still running
   // an older Builder, so they carry the whole message on their own.
-  if (dailyBudget > 0 && usedToday >= dailyBudget) {
+  if (dailyBudget > 0 && usedToday >= dailyBudget + grace) {
     return {
       error:
         "You've used today's free community building. It resets at midnight UTC (late afternoon or evening in the Americas), and your project is safe. " +
@@ -568,6 +575,10 @@ async function checkCommunityAccess(
 
   return { email, profile: false };
 }
+
+/** How far past a spent budget the Builder's own follow-ups may run, so the
+ *  turn in progress finishes: about four passes on a very large project. */
+const FOLLOW_UP_GRACE_TOKENS = 2_000_000;
 
 /** The UTC date (YYYY-MM-DD) of the Monday that starts the current budget week */
 function weekStartUtc(now = new Date()): string {
@@ -812,6 +823,7 @@ async function proxyAnthropic(
   if (!apiKey && communityToken) {
     const gate = await checkCommunityAccess(communityToken, String(body.model ?? ''), {
       projectId: typeof body.project_id === 'string' ? body.project_id : undefined,
+      followUp: body.follow_up === true,
     });
     if ('error' in gate) {
       return new Response(JSON.stringify({ error: gate.error }), {
@@ -1401,6 +1413,7 @@ async function proxyOpenRouterCommunity(
   const gate = await checkCommunityAccess(communityToken, model, {
     requiredKeyEnv: 'OPENROUTER_COMMUNITY_KEY',
     skipModelCheck: true,
+    followUp: body.follow_up === true,
   });
   if ('error' in gate) {
     return new Response(JSON.stringify({ error: gate.error }), { status: gate.status, headers: jsonHeaders });
@@ -1410,7 +1423,7 @@ async function proxyOpenRouterCommunity(
   // The request goes up as the client wrote it, minus anything that is not
   // the chat itself, plus the host exclusion and a usage chunk at the end
   const chat: Record<string, unknown> = { ...body };
-  for (const k of ['project_id', 'web_tools', 'mcp_servers', 'effort', 'provider']) delete chat[k];
+  for (const k of ['project_id', 'web_tools', 'mcp_servers', 'effort', 'provider', 'follow_up']) delete chat[k];
   const upstreamBody = {
     ...chat,
     ...(COMMUNITY_OPEN_IGNORE_HOSTS.length ? { provider: { ignore: COMMUNITY_OPEN_IGNORE_HOSTS } } : {}),

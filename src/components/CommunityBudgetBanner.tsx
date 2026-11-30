@@ -128,8 +128,8 @@ export function CommunityBudgetBanner() {
               : dayOut
                 ? 'Your project is safe, and you can keep editing files and previewing. To keep building with AI today, add your own API key and build with any model it covers (Claude, OpenAI, or many others through OpenRouter; you pay them directly, no daily cap), or run a model on your own computer.'
                 : dayNudge
-                  ? 'Big projects and long sessions use it fastest. It resets every day. To keep going past it, add your own API key and build with any model it covers, or run a model on your own computer.'
-                  : 'Big builds use more of it than small edits. If you want to keep going past the weekly budget, you can add your own API key anytime.'}
+                  ? 'Big projects and long sessions use it fastest. If a build is running when you reach it, that build finishes first. It resets every day. To keep going past it, add your own API key and build with any model it covers, or run a model on your own computer.'
+                  : 'Big builds use more of it than small edits. If a build is running when you reach it, that build finishes first. If you want to keep going past the weekly budget, you can add your own API key anytime.'}
           </p>
           {(dayOut || (!exhausted && dayNudge)) && (
             <p className="text-xs text-muted-foreground">

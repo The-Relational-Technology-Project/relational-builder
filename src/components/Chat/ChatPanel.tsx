@@ -1366,6 +1366,9 @@ export function ChatPanel() {
           webTools,
           effort,
           mcpServers,
+          // Lets a turn that crossed the community budget finish its own
+          // follow-ups; the person's next ask is what waits for the reset
+          followUp: wasContinuation || wasFix,
         });
       } catch (err) {
         useChatStore.getState().endProgress();

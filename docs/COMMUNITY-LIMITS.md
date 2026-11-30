@@ -36,7 +36,12 @@ the reasoning; the numbers in this section are current.)*
   and, for big projects with daily changes, using the Builder for design
   and first versions and coding elsewhere through a connected repo. For a
   workshop day, raise the member's `daily_token_budget` and set it back
-  after. In-app AI (`app-capabilities`) and voice (`transcribe`) still gate
+  after. **A turn under way finishes:** the gate checks before each
+  request, so a reply that crosses the budget always completes, and the
+  Builder's own follow-ups to that ask (continuations, requested files,
+  automatic fixes, sent with `follow_up: true`) pass a spent daily or
+  weekly budget for up to 2M more tokens (`FOLLOW_UP_GRACE_TOKENS`). The
+  person's next ask is what waits. In-app AI (`app-capabilities`) and voice (`transcribe`) still gate
   on the week only, so a builder's paused day never breaks a live app.
 - **Hosting:** 10 live sites per builder (plus 10 unlisted previews), 20MB
   per site, 512KB per file, 150 files — `publish-site`. Sites live as

@@ -64,6 +64,11 @@ export interface ChatOptions {
    *  through Anthropic's server-side MCP connector this turn. Claude-only —
    *  other providers ignore it. Empty/unset attaches nothing. */
   mcpServers?: McpServerRef[];
+  /** The Builder's own follow-up to an ask already under way (a continuation,
+   *  files the model asked for, an automatic fix). On the community plan the
+   *  proxy lets these finish a turn that crossed the daily or weekly budget,
+   *  within a bounded allowance; a new ask waits for the reset. */
+  followUp?: boolean;
 }
 
 export interface ModelInfo {

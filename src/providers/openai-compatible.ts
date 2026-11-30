@@ -1,4 +1,4 @@
-import type { LLMProvider, ChatMessage, StreamCallbacks, ModelInfo } from './types';
+import type { LLMProvider, ChatMessage, StreamCallbacks, ModelInfo, ChatOptions } from './types';
 import { communityOpenRoute } from '@/cloud/community-plans';
 import { isHumanScale } from '@/human-scale/flag';
 import { OPEN_BUILDER_MODELS, isOpenBuilderModel, openRouterRoutingBody } from '@/human-scale/builder-model';
@@ -136,6 +136,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     model: string,
     callbacks: StreamCallbacks,
     signal?: AbortSignal,
+    opts?: ChatOptions,
   ): Promise<void> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.apiKey) headers['Authorization'] = `Bearer ${this.apiKey}`;
@@ -172,6 +173,8 @@ export class OpenAICompatibleProvider implements LLMProvider {
         model,
         messages: cleaned,
         stream: true,
+        // Only the Builder's own proxy knows this flag (see ChatOptions)
+        ...(opts?.followUp && url === PROXY_URL ? { follow_up: true } : {}),
         ...(this.maxTokens ? { max_tokens: this.maxTokens } : {}),
         ...this.extraBody,
         ...(this.extraBodyFor ? this.extraBodyFor(model) : {}),

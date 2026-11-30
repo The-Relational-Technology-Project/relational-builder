@@ -161,6 +161,8 @@ export class ClaudeProvider implements LLMProvider {
       // thinking effort for adaptive-thinking models (default xhigh)
       ...(opts?.webTools ? { web_tools: true } : {}),
       ...(opts?.effort ? { effort: opts.effort } : {}),
+      // The Builder finishing an ask already under way (see ChatOptions)
+      ...(opts?.followUp ? { follow_up: true } : {}),
       // Live civic-data endpoints the model may query this turn; the proxy
       // wires them through Anthropic's MCP connector (see llm-proxy)
       ...(mcpServers.length > 0 ? { mcp_servers: mcpServers } : {}),
