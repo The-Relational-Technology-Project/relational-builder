@@ -568,11 +568,14 @@ function recordCommunityUsage(
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!supabaseUrl || !serviceKey) return;
-  // Fire and forget — metering must not block or fail the response.
+  // Metering must not block or fail the response, but it must land: the
+  // write is handed to the runtime (keepAlive) so a worker that goes idle
+  // the moment the stream ends still finishes it. Un-awaited, about a
+  // quarter of calls were never recorded (Nov 2026).
   // The model is the one that actually served (which can differ from the
   // request on a retirement or outage fallback) — community-monitor prices
   // each model at its own rates, so Fable sessions project at Fable prices.
-  fetch(`${supabaseUrl}/rest/v1/rpc/increment_community_usage`, {
+  const write = fetch(`${supabaseUrl}/rest/v1/rpc/increment_community_usage`, {
     method: 'POST',
     headers: {
       apikey: serviceKey,
@@ -587,7 +590,20 @@ function recordCommunityUsage(
       p_cache_read: cacheReadTokens,
       p_model: model || null,
     }),
-  }).catch(() => {});
+  })
+    .then(() => {})
+    .catch(() => {});
+  keepAlive(write);
+}
+
+/** Ask the edge runtime to keep this worker up until the promise settles */
+function keepAlive(work: Promise<unknown>): void {
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  try {
+    rt?.waitUntil?.(work);
+  } catch {
+    // no runtime hook (local serve, tests): the write still runs
+  }
 }
 
 // ── Gemini image generation (flyer art, icons, imagery for apps) ─────
@@ -1082,6 +1098,11 @@ async function proxyAnthropic(
   const reader = upstream.body?.getReader();
   if (!reader) throw new Error('No response body from Anthropic');
 
+  // Held open until the pump's finally block has metered the turn, so a
+  // browser that goes away mid-reply doesn't take the usage record with it.
+  let pumpDone: () => void = () => {};
+  keepAlive(new Promise<void>((resolve) => { pumpDone = resolve; }));
+
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
@@ -1124,7 +1145,16 @@ async function proxyAnthropic(
                 if (parsed.message.model) servedModel = String(parsed.message.model);
               } else if (parsed.type === 'message_delta') {
                 if (parsed.usage) {
-                  outputTokens = Number(parsed.usage.output_tokens ?? outputTokens);
+                  // The closing usage is the whole turn. When the model
+                  // searched, read a page or called city data, every round
+                  // re-read the prompt, and message_start only carried the
+                  // first round, so input was undercounted about 2.5x.
+                  // Never go below what message_start reported.
+                  const u = parsed.usage;
+                  outputTokens = Math.max(outputTokens, Number(u.output_tokens ?? 0));
+                  inputTokens = Math.max(inputTokens, Number(u.input_tokens ?? 0));
+                  cacheWriteTokens = Math.max(cacheWriteTokens, Number(u.cache_creation_input_tokens ?? 0));
+                  cacheReadTokens = Math.max(cacheReadTokens, Number(u.cache_read_input_tokens ?? 0));
                 }
                 // Tell the client WHY generation stopped — "length" means the
                 // reply was cut off at max_tokens and may end mid-file
@@ -1230,6 +1260,7 @@ async function proxyAnthropic(
             meterModel(servedModel, communityProfile),
           );
         }
+        pumpDone();
       }
     },
   });

@@ -8,11 +8,11 @@ pg_net → function, shared secret held in Vault) and emails
 attention — plus site-health emails to builders (§3). No dashboard to
 check — quiet until it matters.
 
-## 1. Daily spend alerts ($5, then $10)
+## 1. Daily spend alerts ($5, $10, $50, $100)
 
 Estimated subsidized spend for the current UTC day is computed from
 `community_usage` token counts. As each threshold is crossed
-(`MONITOR_SPEND_THRESHOLDS`, default `5,10` USD), one email goes out —
+(`MONITOR_SPEND_THRESHOLDS`, default `5,10,50,100` USD), one email goes out —
 once per threshold per day, deduped in `monitor_alerts` — with the
 per-member breakdown (requests, tokens, model mix, estimated cost).
 
@@ -29,6 +29,16 @@ input, is priced at its real rate rather than inflating the estimate
 3–5×. Any usage the aggregate holds beyond the model rows (recorded
 before the breakdown existed, or via outage-fallback providers) prices
 at Opus-class fallback rates and shows as "untracked" in the alert.
+
+**Metering fix, 2026-11-30.** Until this date the estimate ran low: the
+llm-proxy counted a streamed turn's input from its first round only (turns
+that searched, read a page or called city data re-read the prompt each
+round), and about a quarter of usage writes never landed because the worker
+shut down first. November tracked about $560 against $935 on the Anthropic
+console. The proxy now meters from the closing cumulative usage and holds
+the worker open until the write lands. The weekly 20M budget did not
+change, so it now buys what it says. Check the estimate against the
+console's cost page again after a full week.
 
 ## 2. Supabase tier recommendation
 

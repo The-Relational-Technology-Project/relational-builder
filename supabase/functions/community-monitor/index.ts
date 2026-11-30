@@ -7,7 +7,7 @@
  *      community_usage token counts, priced per model where the llm-proxy
  *      recorded one (community_usage_models — Fable at Fable rates, Sonnet
  *      at Sonnet rates), and sends one email per day as each threshold is
- *      crossed ($5/day and $10/day by default).
+ *      crossed ($5, $10, $50 and $100 a day by default).
  *   2. Supabase instance health — reads database stats (via the
  *      monitor_db_stats RPC) and the instance's Prometheus metrics endpoint,
  *      derives pressure signals, and recommends bumping compute past Micro
@@ -24,7 +24,7 @@
  *   MONITOR_CRON_SECRET      — required; shared secret for callers
  *   RESEND_API_KEY           — email delivery (already set for notify-invite)
  *   MONITOR_ALERT_EMAIL      — default josh@relationaltechproject.org
- *   MONITOR_SPEND_THRESHOLDS — default "5,10" (USD/day)
+ *   MONITOR_SPEND_THRESHOLDS — default "5,10,50,100" (USD/day)
  *   MONITOR_APP_SPEND_THRESHOLDS — default "5" (USD/day) for the in-app AI
  *                              slice alone (calls built apps make on the
  *                              community plan, model rows prefixed `app:`)
@@ -263,7 +263,7 @@ Deno.serve(async (req: Request) => {
     .sort((a, b) => b.usd - a.usd);
   const totalSpend = memberSpend.reduce((sum, m) => sum + m.usd, 0);
 
-  const thresholds = (env('MONITOR_SPEND_THRESHOLDS') || '5,10')
+  const thresholds = (env('MONITOR_SPEND_THRESHOLDS') || '5,10,50,100')
     .split(',')
     .map((s) => Number(s.trim()))
     .filter((n) => Number.isFinite(n) && n > 0)
@@ -449,7 +449,7 @@ Deno.serve(async (req: Request) => {
           delivery path works. It checks every 15 minutes and will email you when:
         </p>
         <ul style="margin:0 0 12px;padding-left:20px;">
-          <li style="font-size:14px;line-height:1.6;">Estimated community plan spend passes <strong>$5/day</strong>, then <strong>$10/day</strong> (once per threshold per day)</li>
+          <li style="font-size:14px;line-height:1.6;">Estimated community plan spend passes <strong>$5</strong>, <strong>$10</strong>, <strong>$50</strong> and <strong>$100</strong> a day (once per threshold per day)</li>
           <li style="font-size:14px;line-height:1.6;">The community Supabase shows sustained pressure suggesting a compute bump past Micro (at most once per 72 hours)</li>
         </ul>
         <p style="font-size:13px;color:#78716C;line-height:1.6;margin:0;">

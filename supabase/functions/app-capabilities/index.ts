@@ -882,7 +882,7 @@ async function callCommunityOpenRouter(
 }
 
 function recordCommunityUsage(email: string, usage: TokenUsage, model: string): void {
-  fetch(restUrl('/rpc/increment_community_usage'), {
+  const write = fetch(restUrl('/rpc/increment_community_usage'), {
     method: 'POST',
     headers: svcHeaders(),
     body: JSON.stringify({
@@ -893,7 +893,16 @@ function recordCommunityUsage(email: string, usage: TokenUsage, model: string): 
       p_cache_read: usage.cacheRead,
       p_model: model,
     }),
-  }).catch(() => {});
+  })
+    .then(() => {})
+    .catch(() => {});
+  // Hand the write to the runtime so it lands even if the worker goes idle
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  try {
+    rt?.waitUntil?.(write);
+  } catch {
+    // no runtime hook: the write still runs
+  }
 }
 
 /**
