@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { builderClient } from '@/cloud/builder-client';
 import { currentAuthor, useAuthStore } from '@/store/auth-store';
+import { adoptSharedCloud } from '@/cloud/shared-connection';
 import { useProjectStore, type ProjectLineage } from '@/store/project-store';
 import { useProviderStore } from '@/store/provider-store';
 import { useChatStore, type ChatMode, type DisplayMessage } from '@/store/chat-store';
@@ -365,6 +366,9 @@ function mergeRemote(row: CloudProjectRow) {
     chat.hydrateChat(messages, chat.mode);
     notepad.hydrateNotepad(notes, story);
     refs.hydrateReferences(docs);
+    // A teammate connected (or detached) Community Cloud: follow them, so
+    // this device's preview, prompt and publish use the same backend
+    adoptSharedCloud();
   } finally {
     // Give the store subscriptions a beat before re-enabling auto-save
     setTimeout(() => useCloudStore.setState({ applyingRemote: false }), 100);
@@ -506,6 +510,8 @@ export const useCloudStore = create<CloudState>()((set, get) => ({
     try {
       applyWorkspace(row);
       if (previousId !== id) useEnvStore.getState().restoreFor(row.id);
+      // The project's Community Cloud is shared; this device's vars follow it
+      adoptSharedCloud();
     } finally {
       setTimeout(() => useCloudStore.setState({ applyingRemote: false }), 100);
     }
@@ -579,6 +585,7 @@ export const useCloudStore = create<CloudState>()((set, get) => ({
         set({ applyingRemote: true });
         try {
           applyWorkspace(row);
+          adoptSharedCloud();
         } finally {
           setTimeout(() => useCloudStore.setState({ applyingRemote: false }), 100);
         }

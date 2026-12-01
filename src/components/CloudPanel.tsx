@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuthStore, cloudEnabled } from '@/store/auth-store';
 import { useCloudStore } from '@/store/cloud-store';
 import { useEnvStore } from '@/store/env-store';
+import { useProjectStore } from '@/store/project-store';
+import { adoptSharedCloud, cloudConnectionUndecided, shareCloudConnection } from '@/cloud/shared-connection';
 import {
   getCloudOverview,
   getCollections,
@@ -178,6 +180,14 @@ function ThisProjectCard({
   const [choosing, setChoosing] = useState(false);
 
   const connectedApp = overview?.apps.find(a => a.app_id === connectedAppId) ?? null;
+  // A collaborator's backend: this project uses it, they manage it
+  const shared = useProjectStore(s => s.lineage?.cloud);
+  const userId = useAuthStore(s => s.user?.id);
+  const vars = useEnvStore(s => s.vars);
+  // Connected on two devices before connections were shared: a person picks
+  const undecided = cloudConnectionUndecided(vars, shared);
+  const theirs = !!overview && !connectedApp && !!shared?.by && !!shared.byId
+    && shared.byId !== userId && shared.appId === connectedAppId;
   const atLimit = !!overview && overview.apps.length >= overview.limits.max_apps;
 
   async function handleEnable() {
@@ -200,22 +210,44 @@ function ThisProjectCard({
           <div className="min-w-0">
             <p className="text-sm font-medium flex items-center gap-1.5">
               <Plug className="size-3.5 text-green-600 shrink-0" />
-              <span className="truncate">{connectedApp?.name ?? 'Connected backend'}</span>
+              <span className="truncate">
+                {connectedApp?.name ?? (theirs ? `${shared?.by}'s Community Cloud` : 'Connected backend')}
+              </span>
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              This project reads and writes here — the AI uses it automatically.
+              {theirs
+                ? `${shared?.by} connected this project. Your preview and anything you publish use the same backend. Its data and the people signed in show up in ${shared?.by}'s Cloud tab.`
+                : 'This project reads and writes here — the AI uses it automatically.'}
             </p>
           </div>
           <Button
             variant="ghost"
             size="sm"
             className="h-7 gap-1 text-xs shrink-0"
+            title={theirs ? 'Detaches it for everyone working on this project' : undefined}
             onClick={() => { detachAppFromProject(); onChanged(); }}
           >
             <Unplug className="size-3" />
             Detach
           </Button>
         </div>
+        {undecided && (
+          <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 space-y-1.5">
+            <p className="text-xs leading-relaxed">
+              {shared?.by ?? 'A collaborator'} has this project on a different backend.
+              One project should use one, or what people post lands in two places.
+              If the published app is already running on yours, keep yours.
+            </p>
+            <div className="flex gap-1.5">
+              <Button size="sm" className="h-7 text-xs" onClick={() => { shareCloudConnection({ force: true }); onChanged(); }}>
+                Use mine for everyone
+              </Button>
+              <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { adoptSharedCloud({ force: true }); onChanged(); }}>
+                Switch to {shared?.by ? `${shared.by}'s` : 'theirs'}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

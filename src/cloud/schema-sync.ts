@@ -1,3 +1,4 @@
+import { cloudConnectedBy } from '@/cloud/shared-connection';
 import { useEnvStore } from '@/store/env-store';
 import { useProjectStore } from '@/store/project-store';
 import { builderClient } from '@/cloud/builder-client';
@@ -50,6 +51,11 @@ export async function reconcileCloudSchema(): Promise<Reconciled> {
     const res = await getCloudSchema(appId);
     current = Object.fromEntries(res.collections.map(c => [c.name, c.spec]));
   } catch (err) {
+    // A collaborator's backend: only its owner can change the data rules
+    const owner = cloudConnectedBy();
+    if (owner) {
+      return { note: `ℹ️ This project uses ${owner.name}'s Community Cloud, so its data rules update the next time ${owner.name} builds here.` };
+    }
     return { note: `⚠️ Could not read the current cloud schema: ${err instanceof Error ? err.message : 'unknown error'}` };
   }
 

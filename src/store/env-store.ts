@@ -18,6 +18,13 @@ interface EnvState {
    * live and feeding previews, publishes, and deploys.
    */
   stash: Record<string, EnvVar[]>;
+  /**
+   * Counts edits a person (or the Builder on their behalf) made to the live
+   * vars: setVar and removeVar. Parking, restoring and clearing vars around
+   * a project switch do not count. Lets a listener tell "this project's
+   * settings changed" from "a different project's settings came in".
+   */
+  editSeq: number;
 
   setVar: (key: string, value: string, isSecret: boolean) => void;
   removeVar: (key: string) => void;
@@ -42,6 +49,7 @@ export const useEnvStore = create<EnvState>()(
     (set, get) => ({
       vars: [],
       stash: {},
+      editSeq: 0,
 
       setVar: (key, value, isSecret) =>
         set((state) => {
@@ -52,12 +60,13 @@ export const useEnvStore = create<EnvState>()(
           } else {
             next.push({ key, value, isSecret });
           }
-          return { vars: next };
+          return { vars: next, editSeq: state.editSeq + 1 };
         }),
 
       removeVar: (key) =>
         set((state) => ({
           vars: state.vars.filter((v) => v.key !== key),
+          editSeq: state.editSeq + 1,
         })),
 
       clearAll: () => set({ vars: [] }),

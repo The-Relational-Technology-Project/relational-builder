@@ -303,6 +303,12 @@ export async function createAppForProject(name: string): Promise<void> {
   attachAppToProject(result.app_id, result.app_key);
 }
 
+/** Switches the Builder flips when a vaulted capability is on for a backend */
+export const CLOUD_MARKER_KEYS = [
+  'COMMUNITY_EMAIL', 'COMMUNITY_SCRAPE',
+  'COMMUNITY_AI_ANTHROPIC', 'COMMUNITY_AI_GEMINI', 'COMMUNITY_AI_OPENAI', 'COMMUNITY_AI_PLAN',
+];
+
 /** Point the current project at an existing backend (its env vars) */
 export function attachAppToProject(appId: string, appKey: string): void {
   const setVar = useEnvStore.getState().setVar;
@@ -316,8 +322,7 @@ export function detachAppFromProject(): void {
   const removeVar = useEnvStore.getState().removeVar;
   for (const key of [
     'COMMUNITY_CLOUD_URL', 'COMMUNITY_CAPABILITIES_URL', 'APP_ID', 'APP_KEY',
-    'COMMUNITY_EMAIL', 'COMMUNITY_SCRAPE',
-    'COMMUNITY_AI_ANTHROPIC', 'COMMUNITY_AI_GEMINI', 'COMMUNITY_AI_OPENAI', 'COMMUNITY_AI_PLAN',
+    ...CLOUD_MARKER_KEYS,
   ]) removeVar(key);
 }
 

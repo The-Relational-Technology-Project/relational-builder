@@ -22,6 +22,7 @@ export const MAX_CHECKPOINTS = 40;
 
 /** Provenance of this project — flows into the .reltech.yml manifest on export */
 import type { ProfileData } from '@/project/builder-profile';
+import type { SharedCloudConnection } from '@/cloud/shared-connection';
 import type { ProjectPlace } from '@/project/place';
 
 export interface ProjectLineage {
@@ -54,6 +55,11 @@ export interface ProjectLineage {
   /** The builder passed on "Where will this serve?" at the start of this
    *  project. The invitation stays away; the project menu still offers it. */
   placeSkipped?: boolean;
+  /** The Community Cloud backend this project uses, shared with everyone
+   *  who works on it (env vars themselves stay on each device). `null`
+   *  means someone detached it; absent means it was never recorded. See
+   *  cloud/shared-connection */
+  cloud?: SharedCloudConnection | null;
 }
 
 interface ProjectState {
