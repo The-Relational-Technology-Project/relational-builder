@@ -1,6 +1,8 @@
 import { cloudConnectedBy } from '@/cloud/shared-connection';
 import { useEnvStore } from '@/store/env-store';
 import { useProjectStore } from '@/store/project-store';
+import { useChatStore } from '@/store/chat-store';
+import { useCloudStore } from '@/store/cloud-store';
 import { builderClient } from '@/cloud/builder-client';
 import {
   getCloudSchema,
@@ -27,15 +29,36 @@ interface Reconciled {
   note: string | null;
 }
 
-export async function reconcileCloudSchema(): Promise<Reconciled> {
-  const file = useProjectStore.getState().getAllFiles()
+function schemaFile() {
+  return useProjectStore.getState().getAllFiles()
     .find(f => f.path === CLOUD_SCHEMA_PATH || f.path.endsWith('/cloud-schema.json'));
+}
+
+/** The file content last compared with the cloud, so the watch below
+ *  doesn't repeat what a build just did (or re-ask what was just declined) */
+let lastCompared: string | null = null;
+let comparing = false;
+
+export async function reconcileCloudSchema(opts: { quiet?: boolean } = {}): Promise<Reconciled> {
+  if (comparing) return { note: null };
+  comparing = true;
+  try {
+    return await reconcile(opts);
+  } finally {
+    comparing = false;
+  }
+}
+
+async function reconcile(opts: { quiet?: boolean }): Promise<Reconciled> {
+  const file = schemaFile();
   if (!file) return { note: null };
 
   const appId = useEnvStore.getState().vars.find(v => v.key === 'APP_ID')?.value;
   if (!appId || !builderClient) return { note: null };
   const { data } = await builderClient.auth.getSession();
   if (!data.session) return { note: null };
+  // Only now is this a real comparison (signed in, backend connected)
+  lastCompared = file.content;
 
   let parsed: unknown;
   try {
@@ -56,6 +79,7 @@ export async function reconcileCloudSchema(): Promise<Reconciled> {
     current = Object.fromEntries(res.collections.map(c => [c.name, c.spec]));
     currentAccess = res.access ?? { require_approval: false, keeper_emails: [] };
   } catch (err) {
+    if (opts.quiet) return { note: null };
     // A collaborator's backend: only its owner can change the data rules
     const owner = cloudConnectedBy();
     if (owner) {
@@ -194,4 +218,47 @@ function normalize(schema: Record<string, CloudCollectionSpec>): unknown {
       },
     ]),
   );
+}
+
+let watching = false;
+
+/**
+ * The file doesn't only change in a build: a commit pulled from the repo or
+ * a teammate's save can change it too, and whoever owns the backend may not
+ * be the one whose device received it. So the owner's Builder also compares
+ * whenever the file it holds differs from the one it last compared: on
+ * opening the project and when a change arrives. Same confirmations as after
+ * a build; says nothing when there is nothing to do.
+ */
+export function initCloudSchemaWatch(): void {
+  if (watching) return;
+  watching = true;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let project = useCloudStore.getState().currentProjectId;
+
+  const look = () => {
+    timer = null;
+    if (useChatStore.getState().isGenerating) return; // the build's own sync follows
+    const file = schemaFile();
+    if (!file || file.content === lastCompared) return;
+    if (cloudConnectedBy()) return; // theirs to change
+    void reconcileCloudSchema({ quiet: true }).then(({ note }) => {
+      if (note) useChatStore.getState().addSyncMessage(note);
+    });
+  };
+  const soon = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(look, 2500);
+  };
+
+  useProjectStore.subscribe((state, prev) => {
+    if (state.version !== prev.version) soon();
+  });
+  useCloudStore.subscribe(state => {
+    if (state.currentProjectId === project) return;
+    project = state.currentProjectId;
+    lastCompared = null; // a different project: compare its file afresh
+    soon();
+  });
+  soon();
 }

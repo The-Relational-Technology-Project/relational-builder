@@ -11,6 +11,7 @@ import { useReferencesStore } from '@/store/references-store';
 import { useLocalProjects } from '@/project/local-projects';
 import { builderClient } from '@/cloud/builder-client';
 import { initSharedCloudConnection } from '@/cloud/shared-connection';
+import { initCloudSchemaWatch } from '@/cloud/schema-sync';
 
 /**
  * Auto-save: when a cloud project is open, debounce workspace changes
@@ -132,6 +133,7 @@ export function initCloudSync() {
   useAuthStore.subscribe(onAuthChanged);
   onAuthChanged();
   initSharedCloudConnection();
+  initCloudSchemaWatch();
 
   useProjectStore.subscribe((state, prev) => {
     if (state.version !== prev.version || state.lineage !== prev.lineage) {
