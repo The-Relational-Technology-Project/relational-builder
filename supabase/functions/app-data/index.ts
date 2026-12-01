@@ -18,6 +18,19 @@
  *   query       {app_id, app_key, collection, where?, order?, limit?, offset?, member_token?}
  *     — typed filtered reads; where: [{field, op, value}], op ∈ eq|neq|gt|gte|lt|lte|contains
  *
+ * Files — recordings, photos and PDFs. Documents are JSON capped at 32KB;
+ * anything bigger than a paragraph goes here instead of being cut into
+ * base64 pieces. Bytes live in a private bucket; reads are short-lived links:
+ *   file_put    multipart/form-data: action, app_id, app_key, file,
+ *               member_token?, visibility?, name?       — → {file}
+ *   file_url    {app_id, app_key, id | ids[], member_token?}
+ *               — → {url} or {urls: {id: url}}, each good for an hour
+ *   file_delete {app_id, app_key, id, member_token?}
+ * Same rules as documents: files added while signed in are stamped with the
+ * member and only they can delete them; visibility 'members' needs a valid
+ * member_token to get a link. Up to 10MB each, counted against the builder's
+ * storage pool.
+ *
  * Typed collections (optional): a collection may declare a schema — fields
  * with type/required/unique/maxLength — via admin_schema_set (the Builder
  * syncs these from the project's cloud-schema.json). Writes to a declared
@@ -33,6 +46,9 @@
  *   admin_members      {app_id}                    — neighbors signed into this app
  *   admin_rename_app   {app_id, name}
  *   admin_delete_app   {app_id}                    — removes app + all its data
+ *   admin_files        {app_id, limit?}            — files neighbors added, each
+ *                        with a link to open it
+ *   admin_delete_file  {app_id, id}                — owner moderation
  *   admin_schema_get   {app_id}                    — collection specs + versions
  *   admin_schema_set   {app_id, collections}       — replace all specs (versioned)
  *   admin_export_page  {app_id, offset?, limit?}   — paged full export (docs;
@@ -79,6 +95,13 @@ const MAX_APPS_PER_BUILDER = 10;
 // have to ration per app.
 const MAX_BYTES_PER_BUILDER = 200 * 1024 * 1024;
 const RATE_LIMIT_PER_MIN = 120;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILES_PER_APP = 2000;
+const FILE_BUCKET = 'app-files';
+const FILE_URL_TTL_SECONDS = 3600;
+/** What a neighborhood app records and shows. No HTML or SVG: nothing that
+ *  could run as a page when someone opens its link. */
+const FILE_TYPE_RE = /^(audio\/[a-z0-9.+-]+|image\/(png|jpeg|webp|gif)|application\/pdf)$/;
 
 const rateBuckets = new Map<string, { count: number; windowStart: number }>();
 
@@ -114,7 +137,20 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {
-    const body = await req.json();
+    // Uploads arrive as a form (the file plus the same fields as JSON calls)
+    let upload: File | null = null;
+    // deno-lint-ignore no-explicit-any
+    let body: Record<string, any>;
+    if ((req.headers.get('Content-Type') ?? '').toLowerCase().startsWith('multipart/form-data')) {
+      const form = await req.formData();
+      body = {};
+      for (const [key, value] of form.entries()) {
+        if (typeof value === 'string') body[key] = value;
+        else if (key === 'file') upload = value;
+      }
+    } else {
+      body = await req.json();
+    }
     const action = String(body.action ?? '');
 
     if (action === 'create_app') {
@@ -131,7 +167,8 @@ Deno.serve(async (req: Request) => {
     const appKey = String(body.app_key ?? '');
     const collection = String(body.collection ?? '').slice(0, 64);
     if (!appId || !appKey) return json({ error: 'app_id and app_key required' }, 401);
-    if (!collection) return json({ error: 'collection required' }, 400);
+    const fileAction = action.startsWith('file_');
+    if (!collection && !fileAction) return json({ error: 'collection required' }, 400);
     if (isRateLimited(appId)) {
       return json({ error: 'Rate limit exceeded — try again in a minute' }, 429);
     }
@@ -166,6 +203,10 @@ Deno.serve(async (req: Request) => {
 
     // Data actions may carry a member identity
     const member = await resolveMember(appId, body.member_token);
+
+    if (action === 'file_put') return await filePut(appId, body, upload, member);
+    if (action === 'file_url') return await fileUrl(appId, body, member);
+    if (action === 'file_delete') return await fileDelete(appId, body, member);
 
     switch (action) {
       case 'list': {
@@ -376,6 +417,177 @@ async function ownershipCheck(appId: string, docId: string, member: Member | nul
   }
   return true;
 }
+
+// ── Files: recordings, photos, PDFs — bytes in a private bucket ──
+
+interface FileRow {
+  id: string;
+  name: string | null;
+  content_type: string;
+  bytes: number;
+  visibility: 'public' | 'members';
+  member_id: string | null;
+  member_name: string | null;
+  created_at: string;
+}
+
+const FILE_COLUMNS = 'id,name,content_type,bytes,visibility,member_id,member_name,created_at';
+
+function storageUrl(path: string): string {
+  return `${Deno.env.get('SUPABASE_URL')}/storage/v1${path}`;
+}
+
+function filePath(appId: string, fileId: string): string {
+  return `${appId}/${fileId}`;
+}
+
+/** What the app sees of a file (never the storage path) */
+function publicFile(f: FileRow) {
+  return {
+    id: f.id,
+    name: f.name,
+    type: f.content_type,
+    bytes: f.bytes,
+    visibility: f.visibility,
+    member_id: f.member_id,
+    member_name: f.member_name,
+    created_at: f.created_at,
+  };
+}
+
+/** A link to the bytes that works for an hour — plays in <audio>, shows in <img> */
+async function signFile(appId: string, fileId: string): Promise<string | null> {
+  const res = await fetch(storageUrl(`/object/sign/${FILE_BUCKET}/${filePath(appId, fileId)}`), {
+    method: 'POST',
+    headers: svcHeaders(),
+    body: JSON.stringify({ expiresIn: FILE_URL_TTL_SECONDS }),
+  });
+  if (!res.ok) return null;
+  const signed = (await res.json())?.signedURL;
+  return typeof signed === 'string' ? storageUrl(signed) : null;
+}
+
+async function removeStoredFiles(appId: string, fileIds: string[]): Promise<void> {
+  if (fileIds.length === 0) return;
+  await fetch(storageUrl(`/object/${FILE_BUCKET}`), {
+    method: 'DELETE',
+    headers: svcHeaders(),
+    body: JSON.stringify({ prefixes: fileIds.map(id => filePath(appId, id)) }),
+  });
+}
+
+async function filePut(
+  appId: string, body: Record<string, unknown>, upload: File | null, member: Member | null,
+): Promise<Response> {
+  if (!upload) {
+    return json({ error: 'Send the file as form data: a "file" field next to action, app_id and app_key' }, 400);
+  }
+  // "audio/webm;codecs=opus" → "audio/webm"
+  const type = (upload.type || '').split(';')[0].trim().toLowerCase();
+  if (!FILE_TYPE_RE.test(type)) {
+    return json({ error: 'Files can be audio, a photo (PNG, JPEG, WebP, GIF) or a PDF' }, 415);
+  }
+  if (upload.size === 0) return json({ error: 'That file is empty' }, 400);
+  if (upload.size > MAX_FILE_BYTES) {
+    return json({ error: `That file is too large (max ${MAX_FILE_BYTES / 1024 / 1024}MB)` }, 413);
+  }
+  const visibility = body.visibility === 'members' ? 'members' : 'public';
+  if (visibility === 'members' && !member) {
+    return json({ error: 'Sign in to post members-only' }, 403);
+  }
+  const countRes = await fetch(
+    restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&select=id`),
+    { headers: { ...svcHeaders(), Prefer: 'count=exact', Range: '0-0' } },
+  );
+  const total = Number(countRes.headers.get('content-range')?.split('/')[1] ?? 0);
+  if (total >= MAX_FILES_PER_APP) {
+    return json({ error: 'This app has reached its file limit' }, 507);
+  }
+  if (await storageFull(appId)) {
+    return json({ error: `Your Community Cloud storage is full (${MAX_BYTES_PER_BUILDER / 1024 / 1024}MB across all your app backends) — remove old data in the Builder's Cloud tab` }, 507);
+  }
+
+  const name = String(body.name ?? upload.name ?? '').trim().slice(0, 200) || null;
+  const rowRes = await fetch(restUrl('/app_files'), {
+    method: 'POST',
+    headers: { ...svcHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify({
+      app_id: appId,
+      name,
+      content_type: type,
+      bytes: upload.size,
+      visibility,
+      member_id: member?.id ?? null,
+      member_name: member?.name ?? null,
+    }),
+  });
+  if (!rowRes.ok) return json({ error: 'Could not save the file' }, 500);
+  const row = (await rowRes.json())[0] as FileRow;
+
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const putRes = await fetch(storageUrl(`/object/${FILE_BUCKET}/${filePath(appId, row.id)}`), {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': type, 'x-upsert': 'true' },
+    body: await upload.arrayBuffer(),
+  });
+  if (!putRes.ok) {
+    // No bytes, no row — a file that can't be played shouldn't be listed
+    await fetch(restUrl(`/app_files?id=eq.${row.id}`), { method: 'DELETE', headers: svcHeaders() });
+    return json({ error: 'Could not save the file' }, 502);
+  }
+  return json({ file: publicFile(row) });
+}
+
+async function fileUrl(appId: string, body: Record<string, unknown>, member: Member | null): Promise<Response> {
+  const many = Array.isArray(body.ids);
+  const ids = (many ? (body.ids as unknown[]) : [body.id])
+    .map(v => String(v ?? '')).filter(v => UUID_RE.test(v));
+  if (ids.length === 0) return json({ error: 'id required' }, 400);
+  if (ids.length > 50) return json({ error: 'Too many files at once (max 50)' }, 400);
+
+  const res = await fetch(
+    restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&id=in.(${ids.join(',')})&select=${FILE_COLUMNS}`),
+    { headers: svcHeaders() },
+  );
+  const rows: FileRow[] = res.ok ? await res.json() : [];
+  if (!many) {
+    if (!rows.length) return json({ error: 'Not found' }, 404);
+    if (rows[0].visibility === 'members' && !member) return json({ error: 'Sign in to see this' }, 403);
+    const url = await signFile(appId, rows[0].id);
+    if (!url) return json({ error: 'Could not open the file' }, 502);
+    return json({ url, expires_in: FILE_URL_TTL_SECONDS, file: publicFile(rows[0]) });
+  }
+  // Many at once: files this caller may not see are simply left out
+  const urls: Record<string, string> = {};
+  await Promise.all(rows.map(async f => {
+    if (f.visibility === 'members' && !member) return;
+    const url = await signFile(appId, f.id);
+    if (url) urls[f.id] = url;
+  }));
+  return json({ urls, expires_in: FILE_URL_TTL_SECONDS });
+}
+
+async function fileDelete(appId: string, body: Record<string, unknown>, member: Member | null): Promise<Response> {
+  const id = String(body.id ?? '');
+  if (!UUID_RE.test(id)) return json({ error: 'id required' }, 400);
+  const res = await fetch(
+    restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&id=eq.${id}&select=member_id`),
+    { headers: svcHeaders() },
+  );
+  const rows = res.ok ? await res.json() : [];
+  if (!rows.length) return json({ error: 'Not found' }, 404);
+  if (rows[0].member_id && rows[0].member_id !== member?.id) {
+    return json({ error: 'Only the neighbor who added this can remove it' }, 403);
+  }
+  await removeStoredFiles(appId, [id]);
+  await fetch(restUrl(`/app_files?id=eq.${id}&app_id=eq.${encodeURIComponent(appId)}`), {
+    method: 'DELETE',
+    headers: svcHeaders(),
+  });
+  return json({ ok: true });
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ── Typed collections: opt-in schemas, validated writes, typed queries ──
 
@@ -760,6 +972,31 @@ async function handleAdmin(req: Request, body: Record<string, unknown>, action: 
       return json({ ok: true });
     }
 
+    case 'admin_files': {
+      const limit = Math.min(Number(body.limit ?? 100) || 100, 200);
+      const res = await fetch(
+        restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&select=${FILE_COLUMNS}&order=created_at.desc&limit=${limit}`),
+        { headers: svcHeaders() },
+      );
+      const rows: FileRow[] = res.ok ? await res.json() : [];
+      const files = await Promise.all(rows.map(async f => ({
+        ...publicFile(f),
+        url: await signFile(appId, f.id),
+      })));
+      return json({ files });
+    }
+
+    case 'admin_delete_file': {
+      const id = String(body.id ?? '');
+      if (!UUID_RE.test(id)) return json({ error: 'id required' }, 400);
+      await removeStoredFiles(appId, [id]);
+      await fetch(restUrl(`/app_files?id=eq.${id}&app_id=eq.${encodeURIComponent(appId)}`), {
+        method: 'DELETE',
+        headers: svcHeaders(),
+      });
+      return json({ ok: true });
+    }
+
     case 'admin_members': {
       const res = await fetch(
         restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&select=id,email,name,created_at&order=created_at.desc&limit=200`),
@@ -931,6 +1168,15 @@ async function handleAdmin(req: Request, body: Record<string, unknown>, action: 
     }
 
     case 'admin_delete_app': {
+      // The rows cascade; the stored bytes don't, so clear them first
+      const filesRes = await fetch(
+        restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&select=id`),
+        { headers: svcHeaders() },
+      );
+      const fileRows: { id: string }[] = filesRes.ok ? await filesRes.json() : [];
+      for (let i = 0; i < fileRows.length; i += 200) {
+        await removeStoredFiles(appId, fileRows.slice(i, i + 200).map(f => f.id));
+      }
       // FKs cascade: documents, members, sessions, and codes go with the app
       await fetch(restUrl(`/cloud_apps?id=eq.${encodeURIComponent(appId)}`), {
         method: 'DELETE',

@@ -10,6 +10,8 @@ import {
   getDocuments,
   deleteDocument,
   getMembers,
+  getFiles,
+  deleteFile,
   renameApp,
   deleteApp,
   createAppForProject,
@@ -30,6 +32,7 @@ import {
   type CloudCollection,
   type CloudDocument,
   type CloudMember,
+  type CloudFile,
   type CloudExportDocument,
   type CloudBackupMeta,
   type AppSecretStatus,
@@ -42,7 +45,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
   Cloud, Loader2, ChevronRight, ChevronLeft, Database, Users, Settings2,
-  Trash2, RefreshCw, Copy, Check, Plug, Unplug, FileJson, ArrowDownToLine,
+  Trash2, RefreshCw, Copy, Check, Plug, Unplug, FileJson, ArrowDownToLine, Paperclip,
 } from 'lucide-react';
 
 /**
@@ -353,7 +356,7 @@ function AppCard({
 
 // ── App detail: data browser, neighbors, settings ──────────────────
 
-type DetailTab = 'data' | 'neighbors' | 'settings';
+type DetailTab = 'data' | 'files' | 'neighbors' | 'settings';
 
 function AppDetail({
   app,
@@ -377,12 +380,14 @@ function AppDetail({
         <span className="text-sm font-medium truncate">{app.name}</span>
         <div className="ml-auto flex gap-0.5">
           <DetailTabButton active={tab === 'data'} onClick={() => setTab('data')} icon={<Database className="size-3" />} label="Data" />
+          <DetailTabButton active={tab === 'files'} onClick={() => setTab('files')} icon={<Paperclip className="size-3" />} label="Files" />
           <DetailTabButton active={tab === 'neighbors'} onClick={() => setTab('neighbors')} icon={<Users className="size-3" />} label="Neighbors" badge={app.member_count || undefined} />
           <DetailTabButton active={tab === 'settings'} onClick={() => setTab('settings')} icon={<Settings2 className="size-3" />} label="Settings" />
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto">
         {tab === 'data' && <DataBrowser appId={app.app_id} />}
+        {tab === 'files' && <FilesView appId={app.app_id} />}
         {tab === 'neighbors' && <NeighborsView appId={app.app_id} />}
         {tab === 'settings' && <AppSettings app={app} limits={limits} onBack={onBack} onChanged={onChanged} />}
       </div>
@@ -589,6 +594,92 @@ function NeighborsView({ appId }: { appId: string }) {
             <span className="text-xs text-muted-foreground ml-auto shrink-0">
               joined {new Date(m.created_at).toLocaleDateString()}
             </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Recordings, photos and PDFs neighbors added — listen, look, take down */
+function FilesView({ appId }: { appId: string }) {
+  const [files, setFiles] = useState<CloudFile[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  useEffect(() => {
+    getFiles(appId)
+      .then(r => setFiles(r.files))
+      .catch(err => setError(err instanceof Error ? err.message : 'Could not load'));
+  }, [appId]);
+
+  async function handleRemove(file: CloudFile) {
+    if (!window.confirm('Remove this file for everyone? This can\'t be undone.')) return;
+    setRemoving(file.id);
+    try {
+      await deleteFile(appId, file.id);
+      setFiles(prev => prev?.filter(f => f.id !== file.id) ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove the file');
+    } finally {
+      setRemoving(null);
+    }
+  }
+
+  if (error && !files) return <p className="text-xs text-destructive p-4">{error}</p>;
+  if (!files) {
+    return <div className="p-6 flex justify-center"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
+  }
+  if (files.length === 0) {
+    return (
+      <div className="p-6 text-center space-y-1.5">
+        <Paperclip className="size-6 mx-auto text-muted-foreground/60" />
+        <p className="text-xs text-muted-foreground leading-relaxed max-w-60 mx-auto">
+          No files yet. Voice recordings, photos and PDFs people add in your
+          app show up here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-3 space-y-2">
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      <div className="rounded-lg border divide-y">
+        {files.map(f => (
+          <div key={f.id} className="px-3 py-2 space-y-1.5">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-sm truncate">{f.name || f.type}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {[
+                    f.member_name,
+                    formatBytes(f.bytes),
+                    new Date(f.created_at).toLocaleDateString(),
+                    f.visibility === 'members' ? 'signed-in people only' : null,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <div className="ml-auto flex items-center gap-0.5 shrink-0">
+                {f.url && !f.type.startsWith('audio/') && (
+                  <a
+                    href={f.url} target="_blank" rel="noreferrer"
+                    className="h-7 px-2 inline-flex items-center rounded-md text-xs hover:bg-muted transition-colors"
+                  >
+                    Open
+                  </a>
+                )}
+                <Button
+                  variant="ghost" size="icon" className="size-7" title="Remove"
+                  onClick={() => handleRemove(f)} disabled={removing === f.id}
+                >
+                  {removing === f.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+                </Button>
+              </div>
+            </div>
+            {f.url && f.type.startsWith('audio/') && (
+              <audio controls preload="none" src={f.url} className="w-full h-8" />
+            )}
           </div>
         ))}
       </div>

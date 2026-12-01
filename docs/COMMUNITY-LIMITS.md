@@ -52,6 +52,12 @@ the reasoning; the numbers in this section are current.)*
   32KB per document each, and **200MB of storage shared across all of a
   builder's backends** (was 100MB per app) — `app-data`, via the
   `cloud_builder_bytes` RPC.
+- **Community Cloud files:** recordings, photos and PDFs go through
+  `file_put` / `file_url` / `file_delete` on `app-data` instead of being cut
+  into 32KB documents. 10MB per file, 2,000 files per backend, counted in the
+  same 200MB pool. Bytes sit in the private `app-files` bucket; apps get
+  links that last an hour. Files are not part of the daily backups or the
+  JSON export yet.
 - The client shows a banner at **80% of the week used** (dismissible per
   day) and a persistent one at 100%, both with an "Add your own key" path.
 - Usage refreshes after every generation, so the picture is honest.

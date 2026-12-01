@@ -100,6 +100,27 @@ export function getMembers(appId: string) {
   return adminRequest<{ members: CloudMember[] }>('admin_members', { app_id: appId });
 }
 
+/** A recording, photo or PDF a neighbor added through the app */
+export interface CloudFile {
+  id: string;
+  name: string | null;
+  type: string;
+  bytes: number;
+  visibility: 'public' | 'members';
+  member_name: string | null;
+  created_at: string;
+  /** Opens the file for the next hour; null when the link couldn't be made */
+  url: string | null;
+}
+
+export function getFiles(appId: string) {
+  return adminRequest<{ files: CloudFile[] }>('admin_files', { app_id: appId });
+}
+
+export function deleteFile(appId: string, id: string) {
+  return adminRequest<{ ok: boolean }>('admin_delete_file', { app_id: appId, id });
+}
+
 export function renameApp(appId: string, name: string) {
   return adminRequest<{ ok: boolean }>('admin_rename_app', { app_id: appId, name });
 }
