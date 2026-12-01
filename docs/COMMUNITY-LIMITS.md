@@ -58,6 +58,13 @@ the reasoning; the numbers in this section are current.)*
   same 200MB pool. Bytes sit in the private `app-files` bucket; apps get
   links that last an hour. Files are not part of the daily backups or the
   JSON export yet.
+- **Letting people in:** an app can require that a keeper approves each
+  person (`cloud_apps.require_approval`, `keeper_emails`; set from the
+  `access` block of `cloud-schema.json`, confirmed by the builder). With it
+  on, `members` documents and files are for approved people only, enforced
+  in `app-data`. Keepers approve from inside the app (`members_list`,
+  `member_approve`, `member_remove`) and the builder can from the Cloud
+  tab's Neighbors view. Off by default; existing apps are unchanged.
 - The client shows a banner at **80% of the week used** (dismissible per
   day) and a persistent one at 100%, both with an "Add your own key" path.
 - Usage refreshes after every generation, so the picture is honest.

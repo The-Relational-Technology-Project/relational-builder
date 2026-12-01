@@ -46,6 +46,16 @@ export interface CloudMember {
   email: string;
   name: string | null;
   created_at: string;
+  /** When a keeper (or the builder) let them in; null while waiting */
+  approved_at?: string | null;
+  /** What they wrote when asking to join */
+  request?: Record<string, unknown> | null;
+}
+
+/** Who gets in: with approval on, signing in is only asking */
+export interface CloudAccess {
+  require_approval: boolean;
+  keeper_emails: string[];
 }
 
 function fnUrl(): string {
@@ -97,7 +107,15 @@ export function deleteDocument(appId: string, id: string) {
 }
 
 export function getMembers(appId: string) {
-  return adminRequest<{ members: CloudMember[] }>('admin_members', { app_id: appId });
+  return adminRequest<{ members: CloudMember[]; access?: CloudAccess }>('admin_members', { app_id: appId });
+}
+
+export function setCloudAccess(appId: string, access: CloudAccess) {
+  return adminRequest<{ ok: boolean; access: CloudAccess }>('admin_access_set', { app_id: appId, ...access });
+}
+
+export function setMemberApproved(appId: string, id: string, approved: boolean) {
+  return adminRequest<{ ok: boolean }>('admin_member_approve', { app_id: appId, id, approved });
 }
 
 /** A recording, photo or PDF a neighbor added through the app */
@@ -248,7 +266,7 @@ export interface CloudSchemaRow {
 }
 
 export function getCloudSchema(appId: string) {
-  return adminRequest<{ collections: CloudSchemaRow[] }>('admin_schema_get', { app_id: appId });
+  return adminRequest<{ collections: CloudSchemaRow[]; access?: CloudAccess }>('admin_schema_get', { app_id: appId });
 }
 
 export function setCloudSchema(appId: string, collections: Record<string, CloudCollectionSpec>) {

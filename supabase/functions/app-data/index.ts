@@ -49,6 +49,8 @@
  *   admin_files        {app_id, limit?}            — files neighbors added, each
  *                        with a link to open it
  *   admin_delete_file  {app_id, id}                — owner moderation
+ *   admin_access_set   {app_id, require_approval, keeper_emails}
+ *   admin_member_approve {app_id, id, approved}    — let in / take back
  *   admin_schema_get   {app_id}                    — collection specs + versions
  *   admin_schema_set   {app_id, collections}       — replace all specs (versioned)
  *   admin_export_page  {app_id, offset?, limit?}   — paged full export (docs;
@@ -70,6 +72,18 @@
  *   auth_verify  {app_id, app_key, email, code}   — → {member_token, member}
  *   auth_me      {app_id, app_key, member_token}  — → {member | null}
  *   auth_signout {app_id, app_key, member_token}
+ *
+ * Letting people in (optional, per app). With approval on, signing in is
+ * only asking: 'members' documents and files are for people a keeper has
+ * let in. Keepers are named by email on the app (cloud-schema.json "access",
+ * synced by the Builder); they are always in.
+ *   member_update  {app_id, app_key, member_token, name?, request?}
+ *                  — a person's own name and what they said when asking
+ *   members_list   {app_id, app_key, member_token}        — keepers only
+ *   member_approve {app_id, app_key, member_token, id}    — keepers only
+ *   member_remove  {app_id, app_key, member_token, id}    — keepers only
+ * auth_verify / auth_me return member.approved and member.keeper. Keepers
+ * can also delete any document or file (never edit someone else's).
  *
  * Signed-in members are stamped onto documents they create (member_id +
  * member_name); those documents can only be updated/deleted by their
@@ -167,14 +181,14 @@ Deno.serve(async (req: Request) => {
     const appKey = String(body.app_key ?? '');
     const collection = String(body.collection ?? '').slice(0, 64);
     if (!appId || !appKey) return json({ error: 'app_id and app_key required' }, 401);
-    const fileAction = action.startsWith('file_');
-    if (!collection && !fileAction) return json({ error: 'collection required' }, 400);
+    const noCollection = action.startsWith('file_') || action.startsWith('member');
+    if (!collection && !noCollection) return json({ error: 'collection required' }, 400);
     if (isRateLimited(appId)) {
       return json({ error: 'Rate limit exceeded — try again in a minute' }, 429);
     }
 
     const appRes = await fetch(
-      restUrl(`/cloud_apps?id=eq.${encodeURIComponent(appId)}&select=id,app_key,name`),
+      restUrl(`/cloud_apps?id=eq.${encodeURIComponent(appId)}&select=id,app_key,name,require_approval,keeper_emails`),
       { headers: svcHeaders() },
     );
     const apps = appRes.ok ? await appRes.json() : [];
@@ -182,13 +196,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'Unknown app or wrong key' }, 403);
     }
     const appName = String(apps[0].name ?? 'this community app');
+    const access: Access = {
+      approval: apps[0].require_approval === true,
+      keepers: (Array.isArray(apps[0].keeper_emails) ? apps[0].keeper_emails : [])
+        .map((e: unknown) => String(e).trim().toLowerCase()).filter(Boolean),
+    };
 
     // Neighbor auth actions
     if (action === 'auth_request') return await authRequest(appId, appName, body);
-    if (action === 'auth_verify') return await authVerify(appId, body);
+    if (action === 'auth_verify') return await authVerify(appId, body, access);
     if (action === 'auth_me') {
       const member = await resolveMember(appId, body.member_token);
-      return json({ member });
+      return json({ member: member && describeMember(member, access) });
     }
     if (action === 'auth_signout') {
       const token = String(body.member_token ?? '');
@@ -203,16 +222,26 @@ Deno.serve(async (req: Request) => {
 
     // Data actions may carry a member identity
     const member = await resolveMember(appId, body.member_token);
+    // "In" is who 'members' things are for: with approval on, a signed-in
+    // person who hasn't been let in yet is still outside
+    const keeper = isKeeper(member, access);
+    const insider = isInsider(member, access);
+    const outsideMessage = member ? 'You\'re on the list — this opens once you\'re let in' : 'Sign in to see this';
 
-    if (action === 'file_put') return await filePut(appId, body, upload, member);
-    if (action === 'file_url') return await fileUrl(appId, body, member);
-    if (action === 'file_delete') return await fileDelete(appId, body, member);
+    if (action === 'file_put') return await filePut(appId, body, upload, member, insider);
+    if (action === 'file_url') return await fileUrl(appId, body, insider, outsideMessage);
+    if (action === 'file_delete') return await fileDelete(appId, body, member, keeper);
+    if (action === 'member_update') return await memberUpdate(appId, appName, body, member, access);
+    if (action === 'members_list' || action === 'member_approve' || action === 'member_remove') {
+      if (!keeper) return json({ error: 'Only the people who keep this app can do that' }, 403);
+      return await keeperAction(appId, appName, action, body, member!, access);
+    }
 
     switch (action) {
       case 'list': {
         const limit = Math.min(Number(body.limit ?? 50) || 50, MAX_LIST_LIMIT);
         // Members-only documents stay hidden without a valid member session
-        const visFilter = member ? '' : `&visibility=eq.public`;
+        const visFilter = insider ? '' : `&visibility=eq.public`;
         const res = await fetch(
           restUrl(
             `/app_documents?app_id=eq.${encodeURIComponent(appId)}&collection=eq.${encodeURIComponent(collection)}` +
@@ -253,7 +282,7 @@ Deno.serve(async (req: Request) => {
           const dir = ob.dir === 'asc' ? 'asc' : 'desc';
           order = ob.numeric ? `order=data->${field}.${dir}` : `order=data->>${field}.${dir}`;
         }
-        const visFilter = member ? '' : `&visibility=eq.public`;
+        const visFilter = insider ? '' : `&visibility=eq.public`;
         const res = await fetch(
           restUrl(
             `/app_documents?app_id=eq.${encodeURIComponent(appId)}&collection=eq.${encodeURIComponent(collection)}` +
@@ -275,8 +304,8 @@ Deno.serve(async (req: Request) => {
         );
         const docs = await res.json();
         if (!docs.length) return json({ error: 'Not found' }, 404);
-        if (docs[0].visibility === 'members' && !member) {
-          return json({ error: 'Sign in to see this' }, 403);
+        if (docs[0].visibility === 'members' && !insider) {
+          return json({ error: outsideMessage }, 403);
         }
         return json({ document: docs[0] });
       }
@@ -302,8 +331,8 @@ Deno.serve(async (req: Request) => {
           return json({ error: `Your Community Cloud storage is full (${MAX_BYTES_PER_BUILDER / 1024 / 1024}MB across all your app backends) — remove old data in the Builder's Cloud tab` }, 507);
         }
         const visibility = body.visibility === 'members' ? 'members' : 'public';
-        if (visibility === 'members' && !member) {
-          return json({ error: 'Sign in to post members-only' }, 403);
+        if (visibility === 'members' && !insider) {
+          return json({ error: member ? outsideMessage : 'Sign in to post members-only' }, 403);
         }
         const schemaFail = await schemaCheck(appId, collection, data as Record<string, unknown>, null);
         if (schemaFail) return schemaFail;
@@ -357,7 +386,8 @@ Deno.serve(async (req: Request) => {
       case 'delete': {
         const id = String(body.id ?? '');
         if (!id) return json({ error: 'id required' }, 400);
-        const owned = await ownershipCheck(appId, id, member);
+        // Keepers can take down what anyone posted
+        const owned = keeper ? true : await ownershipCheck(appId, id, member);
         if (owned !== true) return owned;
         await fetch(
           restUrl(`/app_documents?id=eq.${encodeURIComponent(id)}&app_id=eq.${encodeURIComponent(appId)}`),
@@ -378,6 +408,142 @@ interface Member {
   id: string;
   email: string;
   name: string | null;
+  approved_at?: string | null;
+  request?: unknown;
+}
+
+/** Who gets in: off by default, and then signing in is enough */
+interface Access {
+  approval: boolean;
+  keepers: string[];
+}
+
+function isKeeper(member: Member | null, access: Access): boolean {
+  return !!member && access.keepers.includes(member.email.toLowerCase());
+}
+
+function isInsider(member: Member | null, access: Access): boolean {
+  if (!member) return false;
+  return !access.approval || isKeeper(member, access) || !!member.approved_at;
+}
+
+/** What an app learns about the signed-in person */
+function describeMember(member: Member, access: Access) {
+  return {
+    id: member.id,
+    email: member.email,
+    name: member.name,
+    approved: isInsider(member, access),
+    keeper: isKeeper(member, access),
+    request: member.request ?? null,
+  };
+}
+
+const MEMBER_COLUMNS = 'id,email,name,approved_at,request';
+const MAX_REQUEST_BYTES = 2000;
+
+async function sendMail(to: string[], subject: string, lines: string[]): Promise<void> {
+  const resendKey = Deno.env.get('RESEND_API_KEY') ?? '';
+  if (!resendKey || to.length === 0) return;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${resendKey}` },
+    body: JSON.stringify({
+      from: 'Relational Builder <hello@relationalbuilder.org>',
+      to,
+      subject,
+      text: lines.join('\n'),
+    }),
+  }).catch(() => undefined);
+}
+
+/** A person's own name and what they said when asking to join */
+async function memberUpdate(
+  appId: string, appName: string, body: Record<string, unknown>, member: Member | null, access: Access,
+): Promise<Response> {
+  if (!member) return json({ error: 'Sign in first' }, 401);
+  const patch: Record<string, unknown> = {};
+  if (typeof body.name === 'string' && body.name.trim()) patch.name = body.name.trim().slice(0, 80);
+  if (body.request !== undefined) {
+    if (body.request !== null && (typeof body.request !== 'object' || Array.isArray(body.request))) {
+      return json({ error: 'request should be a small object' }, 400);
+    }
+    if (JSON.stringify(body.request ?? {}).length > MAX_REQUEST_BYTES) {
+      return json({ error: 'That is too long — keep it to a few sentences' }, 413);
+    }
+    patch.request = body.request;
+  }
+  if (Object.keys(patch).length === 0) return json({ member: describeMember(member, access) });
+
+  // Tell the keepers once, the first time someone waiting says who they are
+  const waiting = access.approval && !isInsider(member, access);
+  let notify = false;
+  if (waiting && patch.request) {
+    const seenRes = await fetch(
+      restUrl(`/app_members?id=eq.${member.id}&select=request_notified_at`),
+      { headers: svcHeaders() },
+    );
+    const seen = seenRes.ok ? await seenRes.json() : [];
+    notify = !seen[0]?.request_notified_at;
+    if (notify) patch.request_notified_at = new Date().toISOString();
+  }
+  const res = await fetch(restUrl(`/app_members?id=eq.${member.id}&app_id=eq.${encodeURIComponent(appId)}`), {
+    method: 'PATCH',
+    headers: { ...svcHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify(patch),
+  });
+  const rows = res.ok ? await res.json() : [];
+  if (!rows.length) return json({ error: 'Could not save' }, 500);
+  if (notify) {
+    const who = String(rows[0].name || member.email);
+    const said = Object.values((patch.request ?? {}) as Record<string, unknown>)
+      .filter(v => typeof v === 'string' && v.trim()).map(v => String(v).slice(0, 300));
+    await sendMail(access.keepers, `${who} asked to join ${appName}`, [
+      `${who} (${member.email}) signed in to ${appName} and is waiting to be let in.`,
+      ...(said.length ? ['', 'What they wrote:', ...said.map(v => `  ${v}`)] : []),
+      '',
+      `Open ${appName} and sign in to let them in.`,
+      '',
+      `— ${appName}, hosted with Relational Builder`,
+    ]);
+  }
+  return json({ member: describeMember(rows[0], access) });
+}
+
+/** The keeper's side: who is here, who is waiting, let in, take back */
+async function keeperAction(
+  appId: string, appName: string, action: string, body: Record<string, unknown>, keeper: Member, access: Access,
+): Promise<Response> {
+  if (action === 'members_list') {
+    const res = await fetch(
+      restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&select=${MEMBER_COLUMNS},created_at&order=created_at.desc&limit=500`),
+      { headers: svcHeaders() },
+    );
+    const rows: (Member & { created_at: string })[] = res.ok ? await res.json() : [];
+    return json({ members: rows.map(m => ({ ...describeMember(m, access), created_at: m.created_at })) });
+  }
+  const id = String(body.id ?? '');
+  if (!UUID_RE.test(id)) return json({ error: 'id required' }, 400);
+  const letIn = action === 'member_approve';
+  const res = await fetch(restUrl(`/app_members?id=eq.${id}&app_id=eq.${encodeURIComponent(appId)}`), {
+    method: 'PATCH',
+    headers: { ...svcHeaders(), Prefer: 'return=representation' },
+    body: JSON.stringify(letIn
+      ? { approved_at: new Date().toISOString(), approved_by: keeper.email }
+      : { approved_at: null, approved_by: null }),
+  });
+  const rows = res.ok ? await res.json() : [];
+  if (!rows.length) return json({ error: 'Not found' }, 404);
+  if (letIn && access.approval && body.notify !== false) {
+    await sendMail([rows[0].email], `You're in: ${appName}`, [
+      `Hi${rows[0].name ? ` ${rows[0].name}` : ''},`,
+      '',
+      `${keeper.name || 'The keeper'} let you in to ${appName}. Open it and sign in with this email address.`,
+      '',
+      `— ${appName}, hosted with Relational Builder`,
+    ]);
+  }
+  return json({ member: describeMember(rows[0], access) });
 }
 
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -397,7 +563,7 @@ async function resolveMember(appId: string, tokenRaw: unknown): Promise<Member |
   const sessions = res.ok ? await res.json() : [];
   if (!sessions.length || new Date(sessions[0].expires_at) < new Date()) return null;
   const memberRes = await fetch(
-    restUrl(`/app_members?id=eq.${sessions[0].member_id}&select=id,email,name`),
+    restUrl(`/app_members?id=eq.${sessions[0].member_id}&select=${MEMBER_COLUMNS}`),
     { headers: svcHeaders() },
   );
   const members = memberRes.ok ? await memberRes.json() : [];
@@ -477,7 +643,7 @@ async function removeStoredFiles(appId: string, fileIds: string[]): Promise<void
 }
 
 async function filePut(
-  appId: string, body: Record<string, unknown>, upload: File | null, member: Member | null,
+  appId: string, body: Record<string, unknown>, upload: File | null, member: Member | null, insider: boolean,
 ): Promise<Response> {
   if (!upload) {
     return json({ error: 'Send the file as form data: a "file" field next to action, app_id and app_key' }, 400);
@@ -492,8 +658,8 @@ async function filePut(
     return json({ error: `That file is too large (max ${MAX_FILE_BYTES / 1024 / 1024}MB)` }, 413);
   }
   const visibility = body.visibility === 'members' ? 'members' : 'public';
-  if (visibility === 'members' && !member) {
-    return json({ error: 'Sign in to post members-only' }, 403);
+  if (visibility === 'members' && !insider) {
+    return json({ error: member ? 'You\'re on the list — this opens once you\'re let in' : 'Sign in to post members-only' }, 403);
   }
   const countRes = await fetch(
     restUrl(`/app_files?app_id=eq.${encodeURIComponent(appId)}&select=id`),
@@ -538,7 +704,7 @@ async function filePut(
   return json({ file: publicFile(row) });
 }
 
-async function fileUrl(appId: string, body: Record<string, unknown>, member: Member | null): Promise<Response> {
+async function fileUrl(appId: string, body: Record<string, unknown>, insider: boolean, outsideMessage: string): Promise<Response> {
   const many = Array.isArray(body.ids);
   const ids = (many ? (body.ids as unknown[]) : [body.id])
     .map(v => String(v ?? '')).filter(v => UUID_RE.test(v));
@@ -552,7 +718,7 @@ async function fileUrl(appId: string, body: Record<string, unknown>, member: Mem
   const rows: FileRow[] = res.ok ? await res.json() : [];
   if (!many) {
     if (!rows.length) return json({ error: 'Not found' }, 404);
-    if (rows[0].visibility === 'members' && !member) return json({ error: 'Sign in to see this' }, 403);
+    if (rows[0].visibility === 'members' && !insider) return json({ error: outsideMessage }, 403);
     const url = await signFile(appId, rows[0].id);
     if (!url) return json({ error: 'Could not open the file' }, 502);
     return json({ url, expires_in: FILE_URL_TTL_SECONDS, file: publicFile(rows[0]) });
@@ -560,14 +726,14 @@ async function fileUrl(appId: string, body: Record<string, unknown>, member: Mem
   // Many at once: files this caller may not see are simply left out
   const urls: Record<string, string> = {};
   await Promise.all(rows.map(async f => {
-    if (f.visibility === 'members' && !member) return;
+    if (f.visibility === 'members' && !insider) return;
     const url = await signFile(appId, f.id);
     if (url) urls[f.id] = url;
   }));
   return json({ urls, expires_in: FILE_URL_TTL_SECONDS });
 }
 
-async function fileDelete(appId: string, body: Record<string, unknown>, member: Member | null): Promise<Response> {
+async function fileDelete(appId: string, body: Record<string, unknown>, member: Member | null, keeper: boolean): Promise<Response> {
   const id = String(body.id ?? '');
   if (!UUID_RE.test(id)) return json({ error: 'id required' }, 400);
   const res = await fetch(
@@ -576,7 +742,7 @@ async function fileDelete(appId: string, body: Record<string, unknown>, member: 
   );
   const rows = res.ok ? await res.json() : [];
   if (!rows.length) return json({ error: 'Not found' }, 404);
-  if (rows[0].member_id && rows[0].member_id !== member?.id) {
+  if (!keeper && rows[0].member_id && rows[0].member_id !== member?.id) {
     return json({ error: 'Only the neighbor who added this can remove it' }, 403);
   }
   await removeStoredFiles(appId, [id]);
@@ -752,7 +918,7 @@ async function authRequest(appId: string, appName: string, body: Record<string, 
 }
 
 /** Trade a valid code for a member session */
-async function authVerify(appId: string, body: Record<string, unknown>): Promise<Response> {
+async function authVerify(appId: string, body: Record<string, unknown>, access: Access): Promise<Response> {
   const email = String(body.email ?? '').trim().toLowerCase();
   const code = String(body.code ?? '').trim();
   if (!email || !code) return json({ error: 'email and code required' }, 400);
@@ -799,7 +965,7 @@ async function authVerify(appId: string, body: Record<string, unknown>): Promise
 
   // Upsert the member (name from the sign-in request wins when present)
   const existingRes = await fetch(
-    restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&email=eq.${encodeURIComponent(email)}&select=id,email,name`),
+    restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&email=eq.${encodeURIComponent(email)}&select=${MEMBER_COLUMNS}`),
     { headers: svcHeaders() },
   );
   const existing = existingRes.ok ? await existingRes.json() : [];
@@ -837,7 +1003,7 @@ async function authVerify(appId: string, body: Record<string, unknown>): Promise
   });
   if (!sessRes.ok) return json({ error: 'Could not start your session' }, 500);
 
-  return json({ ok: true, member_token: token, member: { id: member.id, email: member.email, name: member.name } });
+  return json({ ok: true, member_token: token, member: describeMember(member, access) });
 }
 
 /** Resolve the signed-in builder's email from the Authorization header */
@@ -898,6 +1064,18 @@ async function createApp(req: Request, body: Record<string, unknown>): Promise<R
   const created = await res.json();
 
   return json({ app_id: created[0].id, app_key: appKey });
+}
+
+async function readAccess(appId: string): Promise<{ require_approval: boolean; keeper_emails: string[] }> {
+  const res = await fetch(
+    restUrl(`/cloud_apps?id=eq.${encodeURIComponent(appId)}&select=require_approval,keeper_emails`),
+    { headers: svcHeaders() },
+  );
+  const rows = res.ok ? await res.json() : [];
+  return {
+    require_approval: rows[0]?.require_approval === true,
+    keeper_emails: Array.isArray(rows[0]?.keeper_emails) ? rows[0].keeper_emails : [],
+  };
 }
 
 // ── Builder admin: the Cloud tab's view into apps, data, and neighbors ──
@@ -999,10 +1177,43 @@ async function handleAdmin(req: Request, body: Record<string, unknown>, action: 
 
     case 'admin_members': {
       const res = await fetch(
-        restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&select=id,email,name,created_at&order=created_at.desc&limit=200`),
+        restUrl(`/app_members?app_id=eq.${encodeURIComponent(appId)}&select=id,email,name,created_at,approved_at,request&order=created_at.desc&limit=200`),
         { headers: svcHeaders() },
       );
-      return json({ members: await res.json() });
+      return json({ members: await res.json(), access: await readAccess(appId) });
+    }
+
+    case 'admin_access_set': {
+      const keepers = (Array.isArray(body.keeper_emails) ? body.keeper_emails : [])
+        .map((e: unknown) => String(e).trim().toLowerCase())
+        .filter((e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+      if (keepers.length > 20) return json({ error: 'Too many keepers (max 20)' }, 400);
+      const requireApproval = body.require_approval === true;
+      if (requireApproval && keepers.length === 0) {
+        return json({ error: 'Name at least one keeper by email, or no one could let anyone in' }, 422);
+      }
+      const res = await fetch(restUrl(`/cloud_apps?id=eq.${encodeURIComponent(appId)}`), {
+        method: 'PATCH',
+        headers: svcHeaders(),
+        body: JSON.stringify({ require_approval: requireApproval, keeper_emails: [...new Set(keepers)] }),
+      });
+      if (!res.ok) return json({ error: 'Could not save who gets in' }, 500);
+      return json({ ok: true, access: await readAccess(appId) });
+    }
+
+    case 'admin_member_approve': {
+      const id = String(body.id ?? '');
+      if (!UUID_RE.test(id)) return json({ error: 'id required' }, 400);
+      const res = await fetch(restUrl(`/app_members?id=eq.${id}&app_id=eq.${encodeURIComponent(appId)}`), {
+        method: 'PATCH',
+        headers: { ...svcHeaders(), Prefer: 'return=representation' },
+        body: JSON.stringify(body.approved === false
+          ? { approved_at: null, approved_by: null }
+          : { approved_at: new Date().toISOString(), approved_by: email }),
+      });
+      const rows = res.ok ? await res.json() : [];
+      if (!rows.length) return json({ error: 'Not found' }, 404);
+      return json({ ok: true });
     }
 
     case 'admin_rename_app': {
@@ -1021,7 +1232,7 @@ async function handleAdmin(req: Request, body: Record<string, unknown>, action: 
         restUrl(`/app_collections?app_id=eq.${encodeURIComponent(appId)}&select=name,spec,version,updated_at&order=name.asc`),
         { headers: svcHeaders() },
       );
-      return json({ collections: res.ok ? await res.json() : [] });
+      return json({ collections: res.ok ? await res.json() : [], access: await readAccess(appId) });
     }
 
     case 'admin_schema_set': {

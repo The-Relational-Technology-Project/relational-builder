@@ -10,6 +10,7 @@ import {
   getDocuments,
   deleteDocument,
   getMembers,
+  setMemberApproved,
   getFiles,
   deleteFile,
   renameApp,
@@ -32,6 +33,7 @@ import {
   type CloudCollection,
   type CloudDocument,
   type CloudMember,
+  type CloudAccess,
   type CloudFile,
   type CloudExportDocument,
   type CloudBackupMeta,
@@ -558,15 +560,32 @@ function DocumentsView({
 
 function NeighborsView({ appId }: { appId: string }) {
   const [members, setMembers] = useState<CloudMember[] | null>(null);
+  const [access, setAccess] = useState<CloudAccess | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     getMembers(appId)
-      .then(r => setMembers(r.members))
+      .then(r => { setMembers(r.members); setAccess(r.access ?? null); })
       .catch(err => setError(err instanceof Error ? err.message : 'Could not load'));
   }, [appId]);
 
-  if (error) return <p className="text-xs text-destructive p-4">{error}</p>;
+  useEffect(() => { load(); }, [load]);
+
+  async function handleApprove(m: CloudMember, approved: boolean) {
+    setBusy(m.id);
+    setError(null);
+    try {
+      await setMemberApproved(appId, m.id, approved);
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (error && !members) return <p className="text-xs text-destructive p-4">{error}</p>;
   if (!members) {
     return <div className="p-6 flex justify-center"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>;
   }
@@ -582,20 +601,52 @@ function NeighborsView({ appId }: { appId: string }) {
     );
   }
 
+  const gated = !!access?.require_approval;
+  const keepers = new Set((access?.keeper_emails ?? []).map(e => e.toLowerCase()));
+
   return (
-    <div className="p-3">
+    <div className="p-3 space-y-2">
+      {gated && (
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          People who sign in wait to be let in. {access?.keeper_emails.join(', ')} can
+          let them in from inside the app, and so can you, here.
+        </p>
+      )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="rounded-lg border divide-y">
-        {members.map(m => (
-          <div key={m.id} className="flex items-center gap-2 px-3 py-2">
-            <div className="min-w-0">
-              <p className="text-sm truncate">{m.name || m.email}</p>
-              {m.name && <p className="text-xs text-muted-foreground truncate">{m.email}</p>}
+        {members.map(m => {
+          const keeper = keepers.has(m.email.toLowerCase());
+          const waiting = gated && !keeper && !m.approved_at;
+          const said = Object.values(m.request ?? {}).filter(v => typeof v === 'string' && v.trim()).join(' · ');
+          return (
+            <div key={m.id} className="flex items-center gap-2 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm truncate">
+                  {m.name || m.email}
+                  {keeper && <Badge variant="secondary" className="ml-1.5 text-[10px]">keeper</Badge>}
+                  {waiting && <Badge variant="outline" className="ml-1.5 text-[10px]">waiting</Badge>}
+                </p>
+                {m.name && <p className="text-xs text-muted-foreground truncate">{m.email}</p>}
+                {waiting && said && <p className="text-xs text-muted-foreground line-clamp-2">{said}</p>}
+              </div>
+              <div className="ml-auto shrink-0 flex items-center gap-1.5">
+                {gated && !keeper ? (
+                  <Button
+                    variant={waiting ? 'default' : 'ghost'} size="sm" className="h-7 text-xs"
+                    disabled={busy === m.id}
+                    onClick={() => handleApprove(m, waiting)}
+                  >
+                    {busy === m.id ? <Loader2 className="size-3 animate-spin" /> : waiting ? 'Let in' : 'Take back'}
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    joined {new Date(m.created_at).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
             </div>
-            <span className="text-xs text-muted-foreground ml-auto shrink-0">
-              joined {new Date(m.created_at).toLocaleDateString()}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
