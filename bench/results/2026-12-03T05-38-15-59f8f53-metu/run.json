@@ -1,0 +1,1572 @@
+{
+  "harnessVersion": "1.2.0",
+  "taskVersion": "exp-v1,exp-v1,v1",
+  "gitCommit": "59f8f53",
+  "createdAt": "2026-12-03T06:00:57.998Z",
+  "runId": "2026-12-03T05-38-15-59f8f53-metu",
+  "config": {
+    "trials": 2,
+    "timeoutMs": 600000,
+    "planFirst": false,
+    "studio": null,
+    "effort": null,
+    "importGuard": true,
+    "fixHints": true,
+    "humanScaleRules": false,
+    "fixPasses": 1,
+    "designScaffold": null,
+    "openrouterIgnore": null,
+    "openrouterOnly": null,
+    "openrouterQuant": null,
+    "reference": null
+  },
+  "models": [
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "pricing": {
+        "inputPerMTok": 3,
+        "outputPerMTok": 15,
+        "asOf": "2026-12"
+      },
+      "enabled": false
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "pricing": {
+        "inputPerMTok": 4,
+        "outputPerMTok": 20,
+        "asOf": "2026-10"
+      },
+      "enabled": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "hs-community-fridge",
+      "version": "exp-v1"
+    },
+    {
+      "id": "hs-listening-wall",
+      "version": "exp-v1"
+    },
+    {
+      "id": "mutual-aid-board",
+      "version": "v1"
+    }
+  ],
+  "trials": [
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "hs-community-fridge",
+      "taskVersion": "exp-v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:38:15.388Z",
+      "plan": null,
+      "latencyMs": 157423,
+      "ttftMs": 79436,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 157423,
+          "chars": 27663
+        }
+      ],
+      "continuations": 0,
+      "truncatedFinal": false,
+      "outputChars": 27663,
+      "estTokens": {
+        "input": 14309,
+        "output": 6916,
+        "estimated": true
+      },
+      "estCostUsd": 0.195556,
+      "extraction": {
+        "writes": 12,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-community-fridge/opus-5-5-t1",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 981,
+        "aboveFoldChars": 879
+      },
+      "quality": {
+        "files": 12,
+        "codeFiles": 10,
+        "codeLines": 683,
+        "largestFile": "/src/components/UpdatesFeed.tsx",
+        "largestFileLines": 107,
+        "anyCount": 0,
+        "kitImportingFiles": 6,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 14,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 16,
+          "fontLoaded": true,
+          "contrastText": 12.4,
+          "contrastMuted": 5.9,
+          "namedPeople": 2,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 43.9,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "hs-community-fridge",
+      "taskVersion": "exp-v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:38:15.375Z",
+      "plan": null,
+      "latencyMs": 173526,
+      "ttftMs": 55856,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 100638,
+          "chars": 22237
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 72885,
+          "chars": 39571
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 61808,
+      "estTokens": {
+        "input": 34286,
+        "output": 15452,
+        "estimated": true
+      },
+      "estCostUsd": 0.334638,
+      "extraction": {
+        "writes": 9,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": false
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-community-fridge/gemini-4-neon-direct-t1",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 1680,
+        "aboveFoldChars": 1154
+      },
+      "quality": {
+        "files": 9,
+        "codeFiles": 7,
+        "codeLines": 1645,
+        "largestFile": "/src/pages/FridgePage.tsx",
+        "largestFileLines": 477,
+        "anyCount": 0,
+        "kitImportingFiles": 4,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 14,
+          "fontLoaded": true,
+          "contrastText": 13.9,
+          "contrastMuted": 6,
+          "namedPeople": 3,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 89,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "hs-community-fridge",
+      "taskVersion": "exp-v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:41:09.065Z",
+      "plan": null,
+      "latencyMs": 156553,
+      "ttftMs": 57203,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 94515,
+          "chars": 17809
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 62037,
+          "chars": 32340
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 50149,
+      "estTokens": {
+        "input": 33180,
+        "output": 12538,
+        "estimated": true
+      },
+      "estCostUsd": 0.28761000000000003,
+      "extraction": {
+        "writes": 8,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": false
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-community-fridge/gemini-4-neon-direct-t2",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 1469,
+        "aboveFoldChars": 1257
+      },
+      "quality": {
+        "files": 8,
+        "codeFiles": 6,
+        "codeLines": 1288,
+        "largestFile": "/src/pages/FridgePage.tsx",
+        "largestFileLines": 410,
+        "anyCount": 0,
+        "kitImportingFiles": 3,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 12,
+          "fontLoaded": true,
+          "contrastText": 13.9,
+          "contrastMuted": 6,
+          "namedPeople": 2,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 80.1,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "hs-community-fridge",
+      "taskVersion": "exp-v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:40:53.006Z",
+      "plan": null,
+      "latencyMs": 190423,
+      "ttftMs": 99364,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 137237,
+          "chars": 13624
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 53185,
+          "chars": 14815
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 28439,
+      "estTokens": {
+        "input": 32130,
+        "output": 7110,
+        "estimated": true
+      },
+      "estCostUsd": 0.27071999999999996,
+      "extraction": {
+        "writes": 8,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-community-fridge/opus-5-5-t2",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": false,
+        "errors": [
+          "console: TypeError: b.at.localeCompare is not a function at file:///home/user/relational-builder/bench/results/2026-12-03T05-38-15-59f8f53-metu/artifacts/hs-community-fridge/opus-5-5-t2/preview.html:706:51 at Array.sort (<anonymo",
+          "pageerror: b.at.localeCompare is not a function"
+        ],
+        "bodyChars": 0,
+        "aboveFoldChars": 0
+      },
+      "quality": {
+        "files": 8,
+        "codeFiles": 6,
+        "codeLines": 728,
+        "largestFile": "/src/pages/Board.tsx",
+        "largestFileLines": 240,
+        "anyCount": 0,
+        "kitImportingFiles": 3,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 15,
+          "fontLoaded": true,
+          "contrastText": 12.6,
+          "contrastMuted": 6.1,
+          "namedPeople": 0,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 37.3,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "hs-listening-wall",
+      "taskVersion": "exp-v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:43:45.767Z",
+      "plan": null,
+      "latencyMs": 274077,
+      "ttftMs": 58908,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 88243,
+          "chars": 14452
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 81574,
+          "chars": 26339
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 104258,
+          "chars": 35003
+        }
+      ],
+      "continuations": 2,
+      "truncatedFinal": false,
+      "outputChars": 75794,
+      "estTokens": {
+        "input": 57059,
+        "output": 18949,
+        "estimated": true
+      },
+      "estCostUsd": 0.45541200000000004,
+      "extraction": {
+        "writes": 12,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": false
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-listening-wall/gemini-4-neon-direct-t1",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 4580,
+        "aboveFoldChars": 1128
+      },
+      "quality": {
+        "files": 12,
+        "codeFiles": 10,
+        "codeLines": 1676,
+        "largestFile": "/src/pages/OrganisePage.tsx",
+        "largestFileLines": 373,
+        "anyCount": 0,
+        "kitImportingFiles": 6,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState"
+          ],
+          "mdClasses": 10,
+          "fontLoaded": true,
+          "contrastText": 14.3,
+          "contrastMuted": 6.5,
+          "namedPeople": 0,
+          "placeNamed": true
+        },
+        "lintErrors": 1,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0.1,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 69.1,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "hs-listening-wall",
+      "taskVersion": "exp-v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:46:01.457Z",
+      "plan": null,
+      "latencyMs": 156992,
+      "ttftMs": 78104,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 156992,
+          "chars": 30401
+        }
+      ],
+      "continuations": 0,
+      "truncatedFinal": false,
+      "outputChars": 30401,
+      "estTokens": {
+        "input": 14299,
+        "output": 7601,
+        "estimated": true
+      },
+      "estCostUsd": 0.20921599999999999,
+      "extraction": {
+        "writes": 11,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-listening-wall/opus-5-5-t1",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 630,
+        "aboveFoldChars": 584
+      },
+      "quality": {
+        "files": 11,
+        "codeFiles": 9,
+        "codeLines": 736,
+        "largestFile": "/src/components/ThemeTools.tsx",
+        "largestFileLines": 110,
+        "anyCount": 0,
+        "kitImportingFiles": 5,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 5,
+          "fontLoaded": true,
+          "contrastText": 12.7,
+          "contrastMuted": 5.8,
+          "namedPeople": 3,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 48.4,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "hs-listening-wall",
+      "taskVersion": "exp-v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:48:38.573Z",
+      "plan": null,
+      "latencyMs": 196052,
+      "ttftMs": 108862,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 149775,
+          "chars": 15323
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 46277,
+          "chars": 13539
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 28862,
+      "estTokens": {
+        "input": 32543,
+        "output": 7216,
+        "estimated": true
+      },
+      "estCostUsd": 0.274492,
+      "extraction": {
+        "writes": 9,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": false
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-listening-wall/opus-5-5-t2",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 824,
+        "aboveFoldChars": 765
+      },
+      "quality": {
+        "files": 9,
+        "codeFiles": 7,
+        "codeLines": 724,
+        "largestFile": "/src/pages/Organise.tsx",
+        "largestFileLines": 219,
+        "anyCount": 0,
+        "kitImportingFiles": 4,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 14,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 16,
+          "fontLoaded": true,
+          "contrastText": 13.4,
+          "contrastMuted": 6.2,
+          "namedPeople": 4,
+          "placeNamed": true
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 36.8,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "hs-listening-wall",
+      "taskVersion": "exp-v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:48:20.014Z",
+      "plan": null,
+      "latencyMs": 239324,
+      "ttftMs": 61994,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 132866,
+          "chars": 26302
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 51800,
+          "chars": 21230
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 54656,
+          "chars": 27221
+        }
+      ],
+      "continuations": 2,
+      "truncatedFinal": false,
+      "outputChars": 74753,
+      "estTokens": {
+        "input": 61701,
+        "output": 18689,
+        "estimated": true
+      },
+      "estCostUsd": 0.465438,
+      "extraction": {
+        "writes": 11,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": false
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/hs-listening-wall/gemini-4-neon-direct-t2",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 4731,
+        "aboveFoldChars": 1679
+      },
+      "quality": {
+        "files": 11,
+        "codeFiles": 9,
+        "codeLines": 1619,
+        "largestFile": "/src/pages/OrganizePage.tsx",
+        "largestFileLines": 380,
+        "anyCount": 0,
+        "kitImportingFiles": 5,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState"
+          ],
+          "mdClasses": 9,
+          "fontLoaded": true,
+          "contrastText": 14.3,
+          "contrastMuted": 5.9,
+          "namedPeople": 0,
+          "placeNamed": true
+        },
+        "lintErrors": 2,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0.1,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 78.1,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "mutual-aid-board",
+      "taskVersion": "v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:52:19.541Z",
+      "plan": null,
+      "latencyMs": 143559,
+      "ttftMs": 47217,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 71287,
+          "chars": 11474
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 72271,
+          "chars": 33670
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 45144,
+      "estTokens": {
+        "input": 31517,
+        "output": 11286,
+        "estimated": true
+      },
+      "estCostUsd": 0.263841,
+      "extraction": {
+        "writes": 10,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/mutual-aid-board/gemini-4-neon-direct-t1",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 2098,
+        "aboveFoldChars": 1314
+      },
+      "quality": {
+        "files": 10,
+        "codeFiles": 8,
+        "codeLines": 1227,
+        "largestFile": "/src/components/PostDetailPanel.tsx",
+        "largestFileLines": 284,
+        "anyCount": 0,
+        "kitImportingFiles": 4,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 14,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "EmptyState"
+          ],
+          "mdClasses": 5,
+          "fontLoaded": true,
+          "contrastText": 14.7,
+          "contrastMuted": 7,
+          "namedPeople": 2,
+          "placeNamed": null
+        },
+        "lintErrors": 1,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0.1,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 78.6,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "mutual-aid-board",
+      "taskVersion": "v1",
+      "trial": 1,
+      "startedAt": "2026-12-03T05:51:54.744Z",
+      "plan": null,
+      "latencyMs": 230341,
+      "ttftMs": 127737,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 177503,
+          "chars": 18323
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 52838,
+          "chars": 14952
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 33275,
+      "estTokens": {
+        "input": 33226,
+        "output": 8319,
+        "estimated": true
+      },
+      "estCostUsd": 0.299284,
+      "extraction": {
+        "writes": 9,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/mutual-aid-board/opus-5-5-t1",
+      "fixRound": {
+        "attempted": true,
+        "triggerErrors": [
+          "vfs:/src/data/seed.ts: The requested module 'lucide-react' does not provide an export named 'LucideIcon'"
+        ],
+        "solved": true,
+        "latencyMs": 19166,
+        "remainingErrors": [],
+        "estCostUsd": 0.110492,
+        "passes": 1
+      },
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 1398,
+        "aboveFoldChars": 1004
+      },
+      "quality": {
+        "files": 8,
+        "codeFiles": 6,
+        "codeLines": 776,
+        "largestFile": "/src/App.tsx",
+        "largestFileLines": 214,
+        "anyCount": 0,
+        "kitImportingFiles": 3,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 15,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "EmptyState"
+          ],
+          "mdClasses": 3,
+          "fontLoaded": true,
+          "contrastText": 6.2,
+          "contrastMuted": 2.6,
+          "namedPeople": 3,
+          "placeNamed": null
+        },
+        "lintErrors": 1,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0.1,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 36.1,
+        "fixLatencyMs": 19166,
+        "failKind": "bad-import"
+      }
+    },
+    {
+      "alias": "gemini-4-neon-direct",
+      "providerId": "gemini",
+      "modelId": "gemini-4-neon",
+      "taskId": "mutual-aid-board",
+      "taskVersion": "v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:54:43.229Z",
+      "plan": null,
+      "latencyMs": 135158,
+      "ttftMs": 40673,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 85500,
+          "chars": 22691
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 49656,
+          "chars": 19963
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 42654,
+      "estTokens": {
+        "input": 34321,
+        "output": 10664,
+        "estimated": true
+      },
+      "estCostUsd": 0.262923,
+      "extraction": {
+        "writes": 9,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/mutual-aid-board/gemini-4-neon-direct-t2",
+      "fixRound": null,
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "gemini-4-neon"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 1851,
+        "aboveFoldChars": 1409
+      },
+      "quality": {
+        "files": 9,
+        "codeFiles": 7,
+        "codeLines": 1181,
+        "largestFile": "/src/App.tsx",
+        "largestFileLines": 342,
+        "anyCount": 0,
+        "kitImportingFiles": 4,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 14,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "BottomNav",
+            "EmptyState",
+            "Card"
+          ],
+          "mdClasses": 13,
+          "fontLoaded": true,
+          "contrastText": 15.2,
+          "contrastMuted": 6.4,
+          "namedPeople": 2,
+          "placeNamed": null
+        },
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0,
+        "tscErrors": 0,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {},
+        "tokensPerSecond": 78.9,
+        "fixLatencyMs": null,
+        "failKind": null
+      }
+    },
+    {
+      "alias": "opus-5-5",
+      "providerId": "openrouter",
+      "modelId": "anthropic/claude-opus-5.5",
+      "taskId": "mutual-aid-board",
+      "taskVersion": "v1",
+      "trial": 2,
+      "startedAt": "2026-12-03T05:56:04.414Z",
+      "plan": null,
+      "latencyMs": 212111,
+      "ttftMs": 88268,
+      "segments": [
+        {
+          "finishReason": "stop",
+          "latencyMs": 128630,
+          "chars": 14088
+        },
+        {
+          "finishReason": "stop",
+          "latencyMs": 83480,
+          "chars": 21705
+        }
+      ],
+      "continuations": 1,
+      "truncatedFinal": false,
+      "outputChars": 35793,
+      "estTokens": {
+        "input": 32179,
+        "output": 8949,
+        "estimated": true
+      },
+      "estCostUsd": 0.30769599999999997,
+      "extraction": {
+        "writes": 12,
+        "editBlocks": 0,
+        "failedEditBlocks": 0
+      },
+      "editDiscipline": null,
+      "previewKind": "framework",
+      "previewKindMatch": true,
+      "bundle": {
+        "ok": true,
+        "errors": []
+      },
+      "securityFindings": 0,
+      "checks": [
+        {
+          "id": "theme-tokens",
+          "description": "index.css declares the @theme token block (theme contract)",
+          "pass": true
+        },
+        {
+          "id": "kit-components",
+          "description": "imports RB kit components (@/components/ui/*)",
+          "pass": true
+        },
+        {
+          "id": "hash-router",
+          "description": "uses HashRouter (BrowserRouter 404s on static hosting)",
+          "pass": true
+        },
+        {
+          "id": "seeded-data",
+          "description": "ships realistic seeded posts (no empty first render)",
+          "pass": true
+        },
+        {
+          "id": "no-backend",
+          "description": "zero-setup: no required external backend for first render",
+          "pass": true
+        }
+      ],
+      "artifactDir": "artifacts/mutual-aid-board/opus-5-5-t2",
+      "fixRound": {
+        "attempted": true,
+        "triggerErrors": [
+          "vfs:/src/data/board.ts: The requested module 'lucide-react' does not provide an export named 'LucideIcon'"
+        ],
+        "solved": true,
+        "latencyMs": 10732,
+        "remainingErrors": [],
+        "estCostUsd": 0.103148,
+        "passes": 1
+      },
+      "error": null,
+      "runaway": null,
+      "served": {
+        "model": "anthropic/claude-opus-5.5",
+        "provider": "Claude Platform on AWS"
+      },
+      "importIssues": [],
+      "runtime": {
+        "rendered": true,
+        "errors": [],
+        "bodyChars": 1159,
+        "aboveFoldChars": 1081
+      },
+      "quality": {
+        "files": 11,
+        "codeFiles": 9,
+        "codeLines": 857,
+        "largestFile": "/src/components/PostDialog.tsx",
+        "largestFileLines": 191,
+        "anyCount": 0,
+        "kitImportingFiles": 4,
+        "handRolledUiFiles": 0,
+        "invalidLucide": [],
+        "tailwindV3Habits": 0,
+        "design": {
+          "tokensFilled": 14,
+          "tokensTotal": 15,
+          "kitLayout": [
+            "AppBar",
+            "EmptyState"
+          ],
+          "mdClasses": 9,
+          "fontLoaded": true,
+          "contrastText": 13,
+          "contrastMuted": 6.5,
+          "namedPeople": 1,
+          "placeNamed": null
+        },
+        "lintErrors": 2,
+        "lintWarnings": 0,
+        "lintPer100Lines": 0.2,
+        "tscErrors": 1,
+        "tscSyntaxErrors": 0,
+        "tscCodes": {
+          "2741": 1
+        },
+        "tokensPerSecond": 42.2,
+        "fixLatencyMs": 10732,
+        "failKind": "bad-import"
+      }
+    }
+  ]
+}
