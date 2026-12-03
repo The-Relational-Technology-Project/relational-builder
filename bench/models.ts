@@ -97,6 +97,13 @@ export const BENCH_MODELS: BenchModel[] = [
     modelId: 'gemini-3.5-pro',
     enabled: false,
   },
+  {
+    alias: 'gemini-4-neon-direct',
+    providerId: 'gemini',
+    modelId: 'gemini-4-neon',
+    pricing: { inputPerMTok: 3, outputPerMTok: 15, asOf: '2026-12' },
+    enabled: false,
+  },
 
   // --- Together: open models, candidates for the free RTP-hosted tier
   //     (env: TOGETHER_API_KEY) ---
@@ -171,6 +178,13 @@ export const BENCH_MODELS: BenchModel[] = [
     providerId: 'openrouter',
     modelId: 'google/gemini-3.1-pro-preview',
     pricing: { inputPerMTok: 2, outputPerMTok: 12, asOf: '2026-07' },
+    enabled: false,
+  },
+  {
+    alias: 'gemini-4-neon',
+    providerId: 'openrouter',
+    modelId: 'google/gemini-4-neon',
+    pricing: { inputPerMTok: 3, outputPerMTok: 15, asOf: '2026-12' },
     enabled: false,
   },
   {
