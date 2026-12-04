@@ -87,7 +87,9 @@
  *
  * Signed-in members are stamped onto documents they create (member_id +
  * member_name); those documents can only be updated/deleted by their
- * creator. visibility: 'public' (default) or 'members' (list/get require a
+ * creator. list/query/get also mark each document `by_keeper` when its
+ * author is a keeper today, so an app never has to trust a role or email
+ * written inside `data`. visibility: 'public' (default) or 'members' (list/get require a
  * valid member_token). Anonymous writes still work exactly as before.
  *
  * Deploy: supabase functions deploy app-data --no-verify-jwt
@@ -249,7 +251,7 @@ Deno.serve(async (req: Request) => {
           ),
           { headers: svcHeaders() },
         );
-        return json({ documents: await res.json() });
+        return json({ documents: await stampKeepers(await res.json(), access) });
       }
 
       case 'query': {
@@ -292,7 +294,7 @@ Deno.serve(async (req: Request) => {
           { headers: svcHeaders() },
         );
         if (!res.ok) return json({ error: 'Query failed' }, 500);
-        return json({ documents: await res.json() });
+        return json({ documents: await stampKeepers(await res.json(), access) });
       }
 
       case 'get': {
@@ -307,7 +309,7 @@ Deno.serve(async (req: Request) => {
         if (docs[0].visibility === 'members' && !insider) {
           return json({ error: outsideMessage }, 403);
         }
-        return json({ document: docs[0] });
+        return json({ document: (await stampKeepers(docs, access))[0] });
       }
 
       case 'create': {
@@ -410,6 +412,24 @@ interface Member {
   name: string | null;
   approved_at?: string | null;
   request?: unknown;
+}
+
+/**
+ * Mark each document whose author is a keeper today (`by_keeper`). An app
+ * needs this to trust another person's document as a keeper's word (a
+ * decision, a takedown, an announcement): the author's email is never sent,
+ * and anything inside `data` is whatever the author's browser wrote.
+ */
+async function stampKeepers<T extends { member_id?: string | null }>(docs: T[], access: Access): Promise<(T & { by_keeper: boolean })[]> {
+  if (!Array.isArray(docs)) return docs;
+  const ids = [...new Set(docs.map(d => d.member_id).filter((id): id is string => !!id))];
+  const keepers = new Set<string>();
+  if (ids.length && access.keepers.length) {
+    const res = await fetch(restUrl(`/app_members?id=in.(${ids.join(',')})&select=id,email`), { headers: svcHeaders() });
+    const rows: { id: string; email: string }[] = res.ok ? await res.json() : [];
+    for (const m of rows) if (access.keepers.includes(String(m.email).toLowerCase())) keepers.add(m.id);
+  }
+  return docs.map(d => ({ ...d, by_keeper: !!d.member_id && keepers.has(d.member_id) }));
 }
 
 /** Who gets in: off by default, and then signing in is enough */
