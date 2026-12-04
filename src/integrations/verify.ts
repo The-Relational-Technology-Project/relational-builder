@@ -223,10 +223,30 @@ async function verifyOpenAI(values: Record<string, string>): Promise<VerifyResul
   return { status: 'unknown', message: `Unexpected reply from OpenAI (HTTP ${res.status}) — you can connect anyway.` };
 }
 
+async function verifyRailway(values: Record<string, string>): Promise<VerifyResult> {
+  const rawUrl = (values.RAILWAY_URL ?? '').trim().replace(/\/+$/, '');
+  try {
+    if (new URL(rawUrl).protocol !== 'https:') {
+      return { status: 'invalid', message: 'The address should start with https://' };
+    }
+  } catch {
+    return { status: 'invalid', message: 'That doesn’t look like an address. In Railway, open your service → Settings → Networking and copy the public domain.' };
+  }
+  // The server the Builder writes answers GET /health; one that isn't
+  // deployed yet (or predates that route) can't be told apart from a typo
+  const res = await tryFetch(`${rawUrl}/health`);
+  if (res?.ok) return { status: 'ok', detail: 'Your server answered' };
+  return {
+    status: 'unknown',
+    message: 'Nothing answered at that address yet. If the server hasn’t been built and deployed, that’s expected: connect anyway and check again after the first deploy.',
+  };
+}
+
 const CHECKS: Record<string, (values: Record<string, string>) => VerifyResult | Promise<VerifyResult>> = {
   supabase: verifySupabase,
   pocketbase: verifyPocketBase,
   neon: verifyNeon,
+  railway: verifyRailway,
   brevo: verifyBrevo,
   mistral: verifyMistral,
   resend: verifyResend,
