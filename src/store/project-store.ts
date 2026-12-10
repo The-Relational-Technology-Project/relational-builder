@@ -60,6 +60,9 @@ export interface ProjectLineage {
    *  means someone detached it; absent means it was never recorded. See
    *  cloud/shared-connection */
   cloud?: SharedCloudConnection | null;
+  /** The Builder project this one was remixed from by someone invited to it
+   *  (see project/remix-project). Written by the server alongside the copy. */
+  remixOf?: { projectId: string; name: string; at: string };
 }
 
 interface ProjectState {

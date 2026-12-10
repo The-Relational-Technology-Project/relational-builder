@@ -29,8 +29,11 @@ export function generateManifest(
     '',
   ];
 
-  if (lineage?.source || lineage?.studioSlug) {
+  if (lineage?.source || lineage?.studioSlug || lineage?.remixOf) {
     lines.push('lineage:');
+    if (lineage.remixOf) {
+      lines.push(`  remixed_from_project: "${yamlEscape(lineage.remixOf.name)}"`);
+    }
     if (lineage.planTitle) {
       lines.push(`  remixed_from: "${yamlEscape(lineage.planTitle)}"`);
     }

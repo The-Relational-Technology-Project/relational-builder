@@ -116,6 +116,14 @@ Chat/Builder Panel  |  Preview Sandbox (iframe)  |  RTP Knowledge Base Panel
   the app *uses* — written under `/data/`, shipped with the app; large ones appear in
   the prompt as a one-line shape description with a never-re-output rule, see
   `snapshot-split.ts`)
+- Remixing a shared project: `src/project/remix-project.ts` +
+  `RemixProjectDialog` (under the project's name). Anyone invited to a
+  project can take their own copy (code, chat, reference docs; no backend,
+  hosting, repo, keys, place). The copy is made by
+  `supabase/functions/remix-project/`, never the client, because the
+  owner's notice is part of the act: `remix_project()` (service role only)
+  writes the copy and its `project_remixes` record together, then the owner
+  is emailed. Not `remix.ts`, which forks a public GitHub repo
 - `src/preview/` — preview engines: kind detection, esbuild-wasm bundler, inspector
 - Community hosting's own-address door: a builder points a domain their
   community owns at a hosted site (`src/components/SiteAddressCard.tsx`).

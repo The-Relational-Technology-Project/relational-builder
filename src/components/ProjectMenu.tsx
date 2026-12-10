@@ -8,6 +8,7 @@ import {
   Loader2,
   Pencil,
   MapPin,
+  Shuffle,
 } from 'lucide-react';
 import {
   Dialog,
@@ -25,6 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlaceDialog } from './PlaceDialog';
+import { RemixProjectDialog } from './RemixProjectDialog';
 import { placeSummary } from '@/project/place';
 import { useCloudStore } from '@/store/cloud-store';
 import { useAuthStore, cloudEnabled } from '@/store/auth-store';
@@ -78,6 +80,8 @@ export function ProjectMenu() {
 
   const [open, setOpen] = useState(false);
   const [placeOpen, setPlaceOpen] = useState(false);
+  const [remixOpen, setRemixOpen] = useState(false);
+  const isOwner = useCloudStore(s => s.isOwner);
   const place = useProjectStore(s => s.lineage?.place);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -219,6 +223,15 @@ export function ProjectMenu() {
               </span>
             </DropdownMenuItem>
           )}
+          {/* A project you can open is a project you can take a copy of.
+              For someone invited, this is the handover: their own project,
+              and the owner hears about it. */}
+          {isCloud && user && fileCount > 0 && (
+            <DropdownMenuItem onClick={() => setRemixOpen(true)} className="gap-2 text-xs">
+              <Shuffle className="size-3.5 text-muted-foreground" />
+              {isOwner ? 'Make a copy' : 'Remix into your own project'}
+            </DropdownMenuItem>
+          )}
           {/* Nothing else: this menu is only ever about *this project*. The
               ways out of it — Home, Projects, Gallery, a fresh start — live
               behind the wordmark, where the rest of the app always is. */}
@@ -226,6 +239,7 @@ export function ProjectMenu() {
       </DropdownMenu>
 
       <PlaceDialog open={placeOpen} onOpenChange={setPlaceOpen} />
+      {remixOpen && <RemixProjectDialog open={remixOpen} onOpenChange={setRemixOpen} />}
 
       <Dialog open={open} onOpenChange={handleOpen}>
         <DialogContent className="sm:max-w-sm">

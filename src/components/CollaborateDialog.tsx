@@ -11,7 +11,8 @@ import { useAuthStore } from '@/store/auth-store';
 import { useCloudStore } from '@/store/cloud-store';
 import { useProjectStore } from '@/store/project-store';
 import { promoteWorkspaceToCloud } from '@/project/local-projects';
-import { Users, UserPlus, X, Loader2 } from 'lucide-react';
+import { listRemixesOf, type ProjectRemix } from '@/project/remix-project';
+import { Users, UserPlus, X, Loader2, Shuffle } from 'lucide-react';
 
 /**
  * Invite collaborators to the current project, right from the Share menu.
@@ -37,6 +38,16 @@ export function CollaborateDialog({ open, onOpenChange }: { open: boolean; onOpe
   const [inviteNote, setInviteNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Who has taken a copy of this project: the standing record behind the
+  // email the owner gets, for the whole circle to see
+  const [remixes, setRemixes] = useState<ProjectRemix[]>([]);
+  useEffect(() => {
+    if (!open || !currentProjectId) return;
+    let live = true;
+    void listRemixesOf(currentProjectId).then(r => { if (live) setRemixes(r); });
+    return () => { live = false; };
+  }, [open, currentProjectId]);
 
   async function run(label: string, fn: () => Promise<{ error: string | null } | void>) {
     setBusy(label);
@@ -190,8 +201,9 @@ export function CollaborateDialog({ open, onOpenChange }: { open: boolean; onOpe
                     up in person, which is where these conversations land. */}
                 <p className="text-xs text-muted-foreground">
                   Whoever you invite can open this project, chat with the
-                  builder, and make changes — the same as you. Only you can
-                  invite other people.
+                  builder, and make changes — the same as you. They can also
+                  remix it into a project of their own; you're emailed when
+                  they do. Only you can invite other people.
                 </p>
               </div>
             ) : (
@@ -200,6 +212,21 @@ export function CollaborateDialog({ open, onOpenChange }: { open: boolean; onOpe
               </p>
             )}
             {error && <p className="text-xs text-destructive">{error}</p>}
+            {remixes.length > 0 && (
+              <div className="space-y-1.5 border-t pt-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium">
+                  <Shuffle className="size-3" />
+                  Remixes of this project
+                </p>
+                {remixes.map(r => (
+                  <div key={r.id} className="text-xs text-muted-foreground">
+                    <span className="text-foreground">{r.remixer_email}</span> started{' '}
+                    “{r.remix_name}” on {new Date(r.created_at).toLocaleDateString()}
+                    {r.note && <span className="block italic">“{r.note}”</span>}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </DialogContent>
