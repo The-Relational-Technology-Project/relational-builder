@@ -286,6 +286,14 @@ export function formatMiles(mi: number): string {
 }
 
 /** The radii the Nearby filter offers, in miles */
+/**
+ * The gallery's Nearby and Serves here filters. Off for now: too little of
+ * the commons is placed yet for most people to find anything close, and an
+ * empty answer reads as a broken gallery. The code stays; flip this back
+ * when the geotagging (scripts/geotag/) has caught up.
+ */
+export const NEARBY_FILTERS_ENABLED = false;
+
 export const NEARBY_RADII_MILES = [25, 50, 150, 500] as const;
 export const DEFAULT_NEARBY_RADIUS_MILES = 50;
 
@@ -345,6 +353,12 @@ function photonLabel(p: Record<string, string | undefined>): string {
 export async function geocodePlace(query: string, signal?: AbortSignal): Promise<GeoPoint | null> {
   const q = query.trim();
   if (!q) return null;
+  // A bare postal code is not a place name: the same digits are a ZIP in
+  // Virginia and a postcode in Corsica, and Photon has no US ZIPs at all
+  if (looksLikePostalCode(q)) {
+    const hit = (await postalCodeHits(q, signal))[0];
+    if (hit) return { lat: hit.lat, lng: hit.lng, label: hit.label };
+  }
   try {
     const res = await fetch(`${PHOTON_URL}/api/?q=${encodeURIComponent(q)}&limit=1&lang=en`, { signal });
     if (!res.ok) return null;
@@ -411,6 +425,55 @@ export async function locationFromPlace(place: string, precision: GeoPrecision =
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 
+// --- Postal codes ---
+
+/** Digits-only codes ("20151", "94122-1234"): the kind many countries share */
+export function looksLikePostalCode(query: string): boolean {
+  return /^\d{4,6}(-\d{3,4})?$/.test(query.trim());
+}
+
+/**
+ * The country a person is most likely typing a postal code for, as a
+ * lowercase ISO code, read from the browser's language ("en-US" → "us").
+ * Null when the browser does not say; a guess, never a filter on its own.
+ */
+export function homeCountry(): string | null {
+  if (typeof navigator === 'undefined') return null;
+  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const region = /^[a-z]{2,3}-(?:[a-z]{4}-)?([a-z]{2})\b/i.exec(tag ?? '')?.[1];
+    if (region) return region.toLowerCase();
+  }
+  return null;
+}
+
+/**
+ * Where a postal code is, the person's own country first. Nominatim knows
+ * US ZIPs (from Census data) where Photon does not, and takes a country.
+ * Everything in the home country comes ahead of the same digits elsewhere.
+ */
+async function postalCodeHits(code: string, signal?: AbortSignal): Promise<(GeoPoint & { context: string })[]> {
+  const ask = async (country: string | null) => {
+    const params = new URLSearchParams({ format: 'jsonv2', postalcode: code.trim(), limit: '4', 'accept-language': 'en' });
+    if (country) params.set('countrycodes', country);
+    try {
+      const res = await fetch(`${NOMINATIM_URL}/search?${params}`, { signal, headers: { Accept: 'application/json' } });
+      if (!res.ok) return [];
+      return ((await res.json()) as NominatimHit[])
+        .filter(h => h.lat && h.lon)
+        .map(h => {
+          const parts = (h.display_name ?? code).split(',').map(x => x.trim()).filter(Boolean);
+          return { lat: Number(h.lat), lng: Number(h.lon), label: parts.slice(0, 4).join(', '), context: parts.slice(1, 4).join(', ') };
+        });
+    } catch {
+      return [];
+    }
+  };
+  const home = homeCountry();
+  const mine = home ? await ask(home) : [];
+  // Found at home: that is the answer. Otherwise the code as the world knows it
+  return mine.length > 0 ? mine : ask(null);
+}
+
 interface NominatimHit {
   osm_type?: string;
   osm_id?: number;
@@ -442,8 +505,11 @@ export async function resolveBoundary(
   // A few hits, not one: the first result for a neighborhood is often its
   // centre node, with the boundary relation a line or two down
   const params = new URLSearchParams({ format: 'jsonv2', polygon_geojson: '1', limit: '5', 'accept-language': 'en' });
-  if (source === 'zip') params.set('postalcode', q);
-  else params.set('q', q);
+  if (source === 'zip') {
+    params.set('postalcode', q);
+    const home = homeCountry();
+    if (home) params.set('countrycodes', home);
+  } else params.set('q', q);
   try {
     const res = await fetch(`${NOMINATIM_URL}/search?${params}`, { signal, headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
@@ -497,6 +563,11 @@ const SUGGEST_TAGS: Record<SuggestKind, string[]> = {
 export async function suggestPlaces(query: string, kind: SuggestKind, signal?: AbortSignal): Promise<PlaceSuggestion[]> {
   const q = query.trim();
   if (q.length < 2) return [];
+  // A whole postal code: the person's own country answers first (see postalCodeHits)
+  if (kind === 'postcode' && looksLikePostalCode(q)) {
+    const hits = await postalCodeHits(q, signal);
+    if (hits.length > 0) return hits.map(h => ({ lat: h.lat, lng: h.lng, label: h.label, context: h.context }));
+  }
   const params = new URLSearchParams({ q, limit: '6', lang: 'en' });
   for (const t of SUGGEST_TAGS[kind]) params.append('osm_tag', t);
   try {

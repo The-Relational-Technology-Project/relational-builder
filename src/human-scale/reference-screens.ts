@@ -75,7 +75,7 @@ export const REFERENCE_SCREENS: ReferenceScreen[] = [
     calls: /\b(status|stock(ed)?|restock|available|borrow|lend(ing)?|tools?|supplies|inventory|pantry|fridge|claim|needs?|offers?)\b/i,
     subject: /\b(community )?fridge\b/i,
     layout:
-      "Two columns under a slim top bar with two pill tabs and an 'acting as' switcher. Left (about 45%): a large colored status block whose color follows the state, a big bold headline stating the state, one plain line and who checked it when, three equal buttons to update it, a line naming the steward and where they are, then a short post form with two toggle buttons and a textarea with a concrete placeholder. Right: a feed of cards with avatar, first name, relative time, a small status tag, one sentence naming specific items and where they are, and a status chip or a thank-you button. Cool grey page, white cards, one deep accent for actions.",
+      "Two columns under a slim top bar with two pill tabs. Left (about 45%): a large colored status block whose color follows the state, a big bold headline stating the state, one plain line and who checked it when, three equal buttons to update it, a line naming the steward and where they are, then a short post form with two toggle buttons and a textarea with a concrete placeholder. Right: a feed of cards with avatar, first name, relative time, a small status tag, one sentence naming specific items and where they are, and a status chip or a thank-you button. Cool grey page, white cards, one deep accent for actions.",
   },
 ];
 

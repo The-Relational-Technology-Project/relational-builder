@@ -255,7 +255,11 @@ export function BuildReportCard() {
   const timelineBase = timeline[0]?.at ?? events[0]?.at ?? Date.now();
 
   return (
-    <div className="mx-4 mb-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-3 space-y-2.5">
+    // Capped and split in two: everything above the buttons scrolls, the
+    // buttons never do. With the payload and the feedback fields both open
+    // the card used to outgrow the chat column and push Share out of reach.
+    <div className="mx-4 mb-2 flex max-h-[70dvh] shrink-0 flex-col gap-2.5 rounded-lg border border-primary/30 bg-primary/5 px-3 py-3">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-1">
       <div className="flex items-start gap-2.5">
         <HeartHandshake className="size-4 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1.5 flex-1 min-w-0">
@@ -485,6 +489,7 @@ export function BuildReportCard() {
           </div>
         </div>
       )}
+      </div>
 
       {phase === 'error' && (
         <p className="text-xs text-destructive">
@@ -492,7 +497,7 @@ export function BuildReportCard() {
         </p>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <Button size="sm" onClick={share} disabled={phase === 'sending'} className="flex-1 sm:flex-none sm:min-w-36">
           {phase === 'sending' ? (
             <>

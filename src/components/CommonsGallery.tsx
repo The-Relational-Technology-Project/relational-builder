@@ -35,7 +35,7 @@ import { EventInspiration } from '@/components/EventInspiration';
 import { fetchMyEvents, eventScopeFor, eventCodeOfScope, type EventShelfInfo } from '@/cloud/event-showcase';
 import { useNearbyStore } from '@/store/nearby-store';
 import {
-  catchmentContains, describeCatchment, formatMiles, isPlaceRooted, nearestLabel, nearestMiles, NEARBY_RADII_MILES, type GeoLocation,
+  catchmentContains, describeCatchment, formatMiles, isPlaceRooted, nearestLabel, nearestMiles, NEARBY_FILTERS_ENABLED, NEARBY_RADII_MILES, type GeoLocation,
 } from '@/knowledge/geo';
 import { readShelfParam, replaceEntryParam, writeShelfParam } from '@/router';
 import {
@@ -1046,6 +1046,7 @@ export function CommonsGallery() {
                   </button>
                 )}
               </div>
+              {NEARBY_FILTERS_ENABLED && (<>
               <button
                 onClick={() => { setNearby(v => !v); setServesHere(false); }}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors ${
@@ -1064,6 +1065,7 @@ export function CommonsGallery() {
               >
                 <Target className="size-3.5" /> Serves here
               </button>
+              </>)}
               {scope === 'commons' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger

@@ -93,6 +93,10 @@ and site files it reaches.
 
 ## Nearby in the gallery
 
+> **Hidden for now.** `NEARBY_FILTERS_ENABLED` in `src/knowledge/geo.ts` is
+> `false`: too little of the commons is placed for most people to find
+> anything close. Nearby and Serves here come back by flipping it.
+
 `src/store/nearby-store.ts` remembers one place per browser (the browser's
 own location, rounded to about a kilometre and named by reverse geocoding,
 or a typed town) and a radius (25, 50, 150 or 500 miles). Nearby is a toggle

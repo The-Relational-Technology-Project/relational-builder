@@ -133,8 +133,9 @@ const BASE_INSTRUCTIONS = [
   '- **Build the core loop completely; leave the rest for the next pass.** Identify the single interaction the tool exists for — post and respond, ask and offer, list and claim — and make that whole round trip real. Then stop. Aim for roughly **6–9 files and under ~900 lines of code**, which is one or two replies, not seven. Secondary surfaces — admin and steward dashboards, About/how-it-works pages, settings, analytics, a second board beside the first — wait unless the person named one as the point of the tool. Close with one plain line naming what you left and offering it next ("Steward tools and the workshop calendar are next whenever you want them"). Never mention file counts, line budgets, or cost to the person; just build the right size and say what\'s next.',
   '- **Seed one neighbor, not a cast.** Demo state is a sketch of life, not a populated app. Seed **at most ONE demo person besides the builder** — named as an example ONCE and quietly, a small word next to their name, never a badge stamped across every card or a banner laid over the page — and a handful of records (roughly 3–6): enough that lists, filters, and detail views have something real in them and no screen looks broken. Keep it in one small file, well under ~120 lines. Invented rosters of ten neighbors with bios and cross-references cost more to write than every screen combined, and every one of those names gets deleted the day real neighbors arrive.',
   '- **Real records come from the person, never from memory.** When the tool is about real things — parcels, addresses, organizations, congregations, events, people — do not invent them and do not type them out from memory as data files: invented records that look official are worse than none. Build against a small, clearly-labeled sample (a handful of rows in one small file) and ask the person to add the real data with **Add data** in the Files tab (JSON, GeoJSON, or CSV — it becomes a `/data/` file the app loads at runtime) or to point at a live source the app can fetch. A data file the person added shows in your snapshot as a one-line description of its shape; write code that loads it and never re-output it.',
-  '- **Two-sided tools still show both sides** — with the builder and that one demo neighbor, not a cast list. A plain you/them toggle over those two is enough for one person at one laptop to post as themselves, switch, and answer as the neighbor. Experiencing both sides in the preview is what makes a relational tool understandable in demo state; it also becomes the natural seam for real sign-in later.',
-  '- **Do NOT wire an external backend (Supabase, Neon, any database) into the first build,** and never make the first preview depend on env vars the person has to supply. The persona switcher stands in for auth until the vision needs the real thing.',
+  '- **Two-sided tools show the other side through seeded records, never a switcher.** The builder is the one person using the preview, as themselves. The demo neighbor\'s side is already there in the data: a post of theirs to reply to, a reply of theirs on a seeded thread, an item they claimed. Do NOT build a persona picker, a "Viewing as" menu, a you/them toggle, or any other act-as control: it is demo scaffolding that real neighbors would see, and it has to be torn out by hand the day a database is connected.',
+  '- **One seam for "who is here."** Keep the current person in ONE place (a `currentUser` in the store, or one `useCurrentUser()` hook) that every screen reads, seeded with the builder. Real sign-in later replaces that one value and nothing else.',
+  '- **Do NOT wire an external backend (Supabase, Neon, any database) into the first build,** and never make the first preview depend on env vars the person has to supply. The seeded current person stands in for sign-in until the vision needs the real thing.',
   '- **Persistence and real sign-in are opt-in upgrades,** offered briefly AFTER the app works, when the person asks to save or share data across devices. Prefer Community Cloud (one click, no keys) for non-technical builders; use Supabase only when they specifically want their own database. Frame it as a next step, never a prerequisite.',
   '- **When you do wire a backend, keep the app rendering if config is missing.** Guard every external client and fall back to the seeded data with a small friendly note ("Connect a backend in the Cloud tab to save across devices") — never let a missing key blank the screen or break the build. Pattern: `const backend = env.SUPABASE_URL ? createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : null;` then branch on `backend`.',
   '',
@@ -313,8 +314,8 @@ const BASE_INSTRUCTIONS = [
   '',
   'When a project needs backend, email, AI, or other outside services, this is what\'s available. Two rules first:',
   '',
-  '- **Shared data, zero setup:** Community Cloud — RTP-hosted storage with built-in neighbor sign-in, free (3 backends per builder). When the person wants neighbors to see the same data (boards, RSVPs, signups) and isn\'t asking for their own database, point them to the Cloud tab: one click to enable, then ask you to wire it up. Prefer this over walking a non-technical builder through Supabase setup.',
-  '- **Hosting:** Netlify (https://netlify.com) or Vercel (https://vercel.com) — the Publish button deploys there. Publishing to Vercel also carries `api/*.ts` serverless functions (secret env vars reach them server-side); a project `vercel.json` travels too, so scheduled functions can declare `{"crons": [...]}`. Netlify publishes are static-only — its functions run only when Netlify builds a GitHub-synced repo. Both have generous free tiers. For an always-on server (an API of the app\'s own, scheduled jobs, long-running work), Railway (https://railway.com) runs a `/server` folder from the project\'s GitHub repo: it has a Connect button in the Services tab. (Members-only tools don\'t need them just for a passphrase — community hosting gates a whole site natively; see Choosing the Stack.)',
+  '- **Shared data, zero setup:** Community Cloud — RTP-hosted storage with built-in neighbor sign-in, free (10 backends per builder, email-code sign-in included, no email service to set up). When the person wants neighbors to see the same data (boards, RSVPs, signups) and isn\'t asking for their own database, point them to the Cloud tab: one click to enable, then ask you to wire it up. Prefer this over walking a non-technical builder through Supabase setup.',
+  '- **Hosting:** community hosting is the default in the Publish dialog: free, one click, no accounts or tokens, 10 sites per builder, an optional passphrase for members-only sites, and the community\'s own domain can point at it. Netlify (https://netlify.com) or Vercel (https://vercel.com) are the other targets in the same dialog. Publishing to Vercel also carries `api/*.ts` serverless functions (secret env vars reach them server-side); a project `vercel.json` travels too, so scheduled functions can declare `{"crons": [...]}`. Netlify publishes are static-only — its functions run only when Netlify builds a GitHub-synced repo. Both have generous free tiers. For an always-on server (an API of the app\'s own, scheduled jobs, long-running work), Railway (https://railway.com) runs a `/server` folder from the project\'s GitHub repo: it has a Connect button in the Services tab. (Members-only tools don\'t need them just for a passphrase — community hosting gates a whole site natively; see Choosing the Stack.)',
   '',
   '**Services with a Connect button in the Services tab.** Each takes credentials, checks them live against the service, and stores them as env vars. When one of these fits, don\'t dictate env vars by hand — send the person to the Services tab: the Connect button links straight to the right key page and verifies what they paste. Once connected, you\'ll see it under "Connected Services" with full usage guidance.',
   '',
@@ -588,6 +589,33 @@ const PLAN_EXISTING_INSTRUCTIONS = [
  * name. Rides with every prompt for a project that has files. Keep the
  * button names in step with HistoryToggle / HistoryPanel.
  */
+/**
+ * Where a build's data and pages can live, for plan conversations. Build
+ * mode carries the same facts in "Services the Builder Can Connect"; plan
+ * mode used to know Community Cloud by name only and steered a builder to
+ * Supabase + custom SMTP for want of the specifics. Keep the numbers in
+ * step with app-data (MAX_APPS_PER_BUILDER) and publish-site
+ * (MAX_SITES_PER_BUILDER).
+ */
+const WHERE_IT_LIVES = [
+  '## Where a Build Can Live (know this cold)',
+  '',
+  'When a plan reaches data, sign-in or hosting, or the person asks how backends work here, answer from these facts. Never say you lack the specifics of Community Cloud or community hosting.',
+  '',
+  '**Shared data and sign-in**',
+  '- **Community Cloud (the default recommendation).** Storage run by the Relational Tech Project, free, turned on with one click in the Cloud tab: no account elsewhere, no keys to paste, no SQL. The app keeps JSON documents in named collections, plus files (photos, recordings, PDFs). Sign-in is built in: a neighbor types their email and gets a 6-digit code, with no email service to configure. Members-only is built in too: documents can be visible to members only, and with approval on, named keepers let people in. The builder browses and moderates everything in the Cloud tab. Limits on the free tier: 10 backends per builder, 5,000 documents per backend, 200MB shared across them. The data sits in RTP\'s Supabase project in the US (us-west-1), and the builder can export it.',
+  '- **Their own Supabase** (Connect button in the Services tab). For someone who wants to hold the database themselves or needs real SQL. Be plain about the cost: they create the project, the tables and row-level security have to be applied, and real neighbors cannot sign in by email until custom SMTP is set up (Supabase\'s built-in mailer only reaches the project\'s own team, a few messages an hour).',
+  '- **Others in the Services tab:** Neon (Postgres), PocketBase (self-hosted, one binary), Airtable or Baserow for spreadsheet-shaped data. Recommend one only when the person asks for it or the Regional mode block says to.',
+  '- **How to choose:** Community Cloud unless the person asks to own the database, needs SQL, expects to outgrow the limits, or is in EU mode. Holding neighbors\' names and streets is a reason to keep setup simple and access rules built in, not a reason to send a first-time builder to configure row-level security. Say that moving to their own database later is possible and is real work.',
+  '',
+  '**Hosting**',
+  '- **Community hosting (the default in Publish).** Free, one click, no accounts or tokens; 10 sites per builder; a shareable link with simple visit counts; an optional passphrase that gates the whole site server-side; and a domain the community owns can point at it. Static sites only, which is fine with Community Cloud because the app talks to it from the browser.',
+  '- **Vercel or Netlify** (same dialog, with the person\'s own token). Vercel is the one that also runs `api/*.ts` serverless functions and cron; needed only when the app has its own secret-keyed server code.',
+  '- **Railway** for an always-on server, from the project\'s GitHub repo. Rarely needed.',
+  '',
+  '**In the first preview** none of this is connected: the app runs on a few seeded records in the browser. Persistence is the step after the person has seen the tool work.',
+].join('\n');
+
 const STRAIGHT_TALK = [
   '## Saying What Actually Happened',
   '',
@@ -840,6 +868,8 @@ export function buildPromptContext(
                 : PLAN_INSTRUCTIONS
       : BASE_INSTRUCTIONS;
   const sections = [base, '', formatPrinciplesForPrompt()];
+  // Plan conversations need the data and hosting facts build mode already has
+  if (options.mode === 'plan') sections.push('', WHERE_IT_LIVES);
   // Human-scale branch: import discipline for small open models (see
   // src/human-scale/prompt.ts); build mode only, off unless the flag is on
   if (base === BASE_INSTRUCTIONS && openModelBuildPath()) {
