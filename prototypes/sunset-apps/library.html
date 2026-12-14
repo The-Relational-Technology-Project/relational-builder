@@ -4,104 +4,123 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sunset Apps library</title>
-<meta name="claude:search" content="A demo of a neighborhood app store drawn as a small library for San Francisco's Sunset District. Tools made by neighbors sit face-out on wooden shelves sorted by what you are looking for, each with a catalog card and a call number for the area it reaches. Knowy, a small robot plover, is the librarian: tell it what you need and it pulls books forward, and every shelf keeps an empty spot that invites you to build what is missing. Deep green reading room with brass and card-stock details.">
+<meta name="claude:search" content="A demo of a neighborhood app store drawn as a small library for San Francisco's Sunset District. Tools made by neighbors sit face-out on wooden shelves sorted by what you are looking for, each with a catalog card and a call number for the area it reaches. Knowy, a small robot plover, is the librarian: tell it what you need and it pulls books forward, and every shelf keeps an empty spot that invites you to build what is missing. Styled as a photocopied zine: typewriter text, marker scrawl, tape, staples and bright ink on newsprint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Layout: one column. Librarian's desk on top, then shelves, each a plank of face-out books. */
-  --wall: #1E3932;
-  --wall-2: #284A41;
-  --wood: #9A6638;
-  --wood-dark: #5F3C20;
-  --card: #F6EFDD;
-  --ink: #22201B;
-  --brass: #DDAA4A;
-  --soft: #C3D3CA;
-  --display: "Young Serif", Georgia, "Times New Roman", serif;
-  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: dark;
+  /* Layout: one photocopied column. Librarian's desk on top, then racks of stapled zines. */
+  --paper: #ECE7D8;
+  --white: #FBF9F2;
+  --ink: #141414;
+  --pink: #FF48B0;
+  --yellow: #FFE800;
+  --blue: #5EC8E5;
+  --display: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --body: "Courier Prime", "Courier New", Courier, monospace;
+  --scrawl: "Permanent Marker", "Comic Sans MS", cursive;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--wall); color: var(--card); font: 400 16px/1.5 var(--body); }
+body {
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--ink); font: 400 16px/1.5 var(--body);
+}
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
-.wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-direction: column; gap: 26px; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 26px 18px 60px; display: flex; flex-direction: column; gap: 30px; }
 
-/* Front of house */
-.front { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.front h1 { font: 400 34px/1.05 var(--display); margin: 0; text-wrap: balance; }
-.front p { margin: 6px 0 0; color: var(--soft); max-width: 46ch; }
-.plaque { background: linear-gradient(160deg, #EBC46E, #C8923A); color: #3A2A0E; border-radius: 6px; padding: 8px 14px; font-size: 13px; line-height: 1.3; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3), 0 2px 0 #7B5A22; }
-.plaque b { display: block; font: 400 16px/1.2 var(--display); }
+/* Cover */
+.front { display: flex; justify-content: space-between; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+.front h1 { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1; }
+.front h1 .strip { font: 400 34px/1 var(--display); text-transform: uppercase; background: var(--ink); color: var(--white); padding: 8px 12px 6px; transform: rotate(-1.5deg); }
+.front h1 .scrawl { font: 400 46px/1 var(--scrawl); color: var(--pink); transform: rotate(-3deg) translate(26px, -4px); text-shadow: 2px 2px 0 var(--ink); }
+.front p { margin: 8px 0 0; max-width: 44ch; }
+.front p b { background: var(--yellow); padding: 0 4px; }
+.plaque { background: var(--yellow); border: 2.5px solid var(--ink); padding: 16px 14px 10px; font-size: 14px; line-height: 1.35; transform: rotate(1.8deg); position: relative; box-shadow: 4px 4px 0 var(--ink); }
+.plaque::before { content: ""; position: absolute; top: -11px; left: 50%; width: 84px; height: 22px; margin-left: -42px; background: rgba(214, 203, 170, .82); border-left: 1px dashed rgba(0,0,0,.25); border-right: 1px dashed rgba(0,0,0,.25); transform: rotate(-3deg); }
+.plaque b { display: block; font: 400 17px/1.2 var(--display); text-transform: uppercase; }
 
 /* The desk */
-.desk { background: var(--wall-2); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: start; border-bottom: 8px solid var(--wood-dark); }
-.desk > svg { width: 76px; height: 76px; background: var(--card); border-radius: 50%; }
-.bubble { background: var(--card); color: var(--ink); border-radius: 4px 16px 16px 16px; padding: 12px 14px; }
-.bubble .who { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7A6A45; }
-.bubble p { margin: 2px 0 0; font: 400 20px/1.25 var(--display); text-wrap: balance; }
+.desk { background: var(--white); border: 3px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); padding: 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: start; }
+.desk > svg { width: 76px; height: 76px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 50%; transform: rotate(-4deg); }
+.bubble { border: 2.5px solid var(--ink); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; padding: 12px 16px 14px; background: var(--white); }
+.bubble .who { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.bubble p { margin: 4px 0 0; font: 400 24px/1.15 var(--scrawl); text-wrap: balance; }
 .bubble p.small { font: 400 15px/1.45 var(--body); margin-top: 6px; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.picks button, .picks a { border: 1.5px solid #CDBD94; background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 11px; font-weight: 600; font-size: 14px; text-decoration: none; }
-.picks a.go { background: var(--ink); color: var(--card); border-color: var(--ink); }
-.askrow { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
-.ask { display: flex; gap: 8px; }
-.ask input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1.5px solid #47695F; background: #17302A; color: var(--card); }
-.ask input::placeholder { color: #8FA79C; }
-.ask button { border: 0; border-radius: 12px; background: var(--brass); color: #3A2A0E; font-weight: 700; padding: 11px 18px; }
-.needs { display: flex; gap: 8px; flex-wrap: wrap; }
-.needs button { border: 1.5px solid #47695F; background: none; color: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
-.needs button:hover { border-color: var(--brass); }
+.picks button, .picks a { border: 2px solid var(--ink); background: var(--white); color: var(--ink); padding: 6px 10px; font-weight: 700; font-size: 14px; text-decoration: none; box-shadow: 3px 3px 0 var(--ink); }
+.picks button[data-id] { background: var(--yellow); }
+.picks a.go { background: var(--pink); }
+.askrow { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.ask { display: flex; gap: 10px; }
+.ask input { flex: 1; min-width: 0; padding: 11px 12px; border: 2.5px solid var(--ink); background: var(--white); border-radius: 0; }
+.ask input::placeholder { color: #77736A; }
+.ask button { border: 2.5px solid var(--ink); background: var(--pink); font: 400 15px/1 var(--display); text-transform: uppercase; padding: 11px 16px; box-shadow: 3px 3px 0 var(--ink); }
+.needs { display: flex; gap: 10px; flex-wrap: wrap; }
+.needs button { border: 2px solid var(--ink); background: var(--white); padding: 5px 10px; font-size: 14px; font-weight: 700; }
+.needs button:nth-child(odd) { transform: rotate(-1.2deg); }
+.needs button:nth-child(even) { transform: rotate(1deg); }
+.needs button:hover { background: var(--yellow); }
 
-/* Shelves */
-.shelves { display: flex; flex-direction: column; gap: 22px; }
-.shelf h2 { margin: 0 0 10px; font: 400 13px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--brass); display: flex; align-items: center; gap: 10px; }
-.shelf h2::after { content: ""; flex: 1; height: 1px; background: #3C5F55; }
-.row { display: flex; gap: 12px; align-items: flex-end; overflow-x: auto; padding: 14px 10px 0; background: linear-gradient(#17302A, #1B352E); border-radius: 10px 10px 0 0; min-height: 190px; }
-.plank { height: 14px; background: linear-gradient(var(--wood), var(--wood-dark)); border-radius: 0 0 4px 4px; box-shadow: 0 8px 14px rgba(0,0,0,.35); }
-.book { flex: none; width: 112px; height: 160px; border: 0; border-radius: 3px 8px 8px 3px; padding: 12px 10px 10px 16px; text-align: left; position: relative; display: flex; flex-direction: column; justify-content: space-between; color: #fff; box-shadow: inset 7px 0 0 rgba(0,0,0,.2), inset 9px 0 0 rgba(255,255,255,.14), 3px 0 0 #EDE6D2, 5px 2px 6px rgba(0,0,0,.4); text-decoration: none; }
-.book .title { font: 400 15px/1.15 var(--display); overflow-wrap: anywhere; }
-.book .call { align-self: flex-start; background: var(--card); color: var(--ink); font: 700 10px/1.2 var(--body); letter-spacing: .04em; padding: 3px 5px; border-radius: 2px; }
-.book.tall { height: 172px; }
-.book.short { height: 148px; }
-.book.ghost { background: none; border: 2px dashed #5E8275; box-shadow: none; color: var(--soft); border-radius: 8px; padding-left: 10px; }
-.book.ghost .title { font: 600 14px/1.3 var(--body); }
-.book.ghost .plus { font: 400 30px/1 var(--display); color: var(--brass); }
-.book.dim { opacity: .25; }
-.book.pulled { transform: translateY(-10px); box-shadow: inset 7px 0 0 rgba(0,0,0,.2), inset 9px 0 0 rgba(255,255,255,.14), 3px 0 0 #EDE6D2, 0 0 0 3px var(--brass), 5px 8px 14px rgba(0,0,0,.5); }
-@media (prefers-reduced-motion: no-preference) { .book { transition: transform .18s ease, opacity .18s ease; } .book:not(.dim):hover { transform: translateY(-6px); } }
+/* Racks */
+.shelves { display: flex; flex-direction: column; gap: 26px; }
+.shelf h2 { margin: 0 0 4px; display: inline-block; background: var(--ink); color: var(--white); font: 700 14px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; padding: 6px 10px 5px; transform: rotate(-.8deg); }
+.shelf:nth-child(even) h2 { transform: rotate(.9deg); }
+.row { display: flex; gap: 18px; align-items: flex-end; overflow-x: auto; padding: 18px 10px 0 8px; min-height: 196px; }
+.plank { height: 7px; background: var(--ink); border-radius: 3px 9px 4px 10px / 6px 3px 7px 3px; }
+.book { flex: none; width: 116px; height: 162px; border: 2.5px solid var(--ink); border-radius: 0; padding: 12px 7px 10px 13px; text-align: left; position: relative; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink); box-shadow: 5px 5px 0 var(--ink); text-decoration: none; background-image: radial-gradient(rgba(0,0,0,.2) 1.1px, transparent 1.5px); background-size: 7px 7px; }
+.book::before, .book::after { content: ""; position: absolute; left: 3px; width: 3px; height: 13px; background: #8E8E8E; border-radius: 2px; box-shadow: 0 0 0 .5px var(--ink); }
+.book::before { top: 26%; } .book::after { top: 66%; }
+.book:nth-child(3n+1) { transform: rotate(-2deg); }
+.book:nth-child(3n+2) { transform: rotate(1.6deg); }
+.book:nth-child(3n) { transform: rotate(-.8deg); }
+.book .title { font: 400 14px/1.12 var(--display); overflow-wrap: break-word; }
+.book .call { align-self: flex-start; background: var(--white); border: 1.5px solid var(--ink); font: 700 10px/1.2 var(--body); padding: 3px 5px 2px; transform: rotate(-3deg); }
+.book.tall { height: 174px; }
+.book.short { height: 150px; }
+.book.ghost { background: none; border: 2.5px dashed var(--ink); box-shadow: none; padding-left: 10px; }
+.book.ghost::before, .book.ghost::after { display: none; }
+.book.ghost .title { font: 700 13px/1.3 var(--body); }
+.book.ghost .plus { font: 400 38px/1 var(--scrawl); color: var(--pink); text-shadow: 1.5px 1.5px 0 var(--ink); }
+.book.dim { opacity: .3; filter: grayscale(1); }
+.book.pulled { transform: translateY(-12px) rotate(0deg); box-shadow: 7px 7px 0 var(--pink), 7px 7px 0 2.5px var(--ink); }
+@media (prefers-reduced-motion: no-preference) { .book { transition: transform .15s ease, opacity .15s ease; } .book:not(.dim):hover { transform: translateY(-6px) rotate(0deg); } }
 
-/* Catalog card */
-dialog { border: 0; padding: 0; background: none; max-width: min(460px, calc(100% - 28px)); width: 100%; color: var(--ink); }
-dialog::backdrop { background: rgba(10, 22, 19, .7); }
-.catalog { background: var(--card); border-radius: 6px; padding: 20px 20px 18px; position: relative; background-image: repeating-linear-gradient(transparent 0 27px, #E3D8BC 27px 28px); background-position: 0 58px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
-.catalog::before { content: ""; position: absolute; left: 50%; bottom: 10px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--wall); opacity: .85; }
-.catalog .callno { font: 700 13px/1 var(--body); letter-spacing: .08em; color: #8A2E1E; }
-.catalog h3 { font: 400 25px/1.15 var(--display); margin: 8px 0 12px; text-wrap: balance; }
+/* Catalog card: a photocopied page, taped up */
+dialog { border: 0; padding: 18px 10px 12px; background: none; max-width: min(470px, calc(100% - 20px)); width: 100%; color: var(--ink); overflow: visible; }
+dialog::backdrop { background: rgba(20, 20, 20, .6); }
+.catalog { background: var(--white); border: 3px solid var(--ink); padding: 26px 20px 18px; position: relative; box-shadow: 8px 8px 0 var(--ink); transform: rotate(-.6deg); }
+.catalog::before { content: ""; position: absolute; top: -13px; left: 50%; width: 110px; height: 26px; margin-left: -55px; background: rgba(214, 203, 170, .88); border-left: 1px dashed rgba(0,0,0,.25); border-right: 1px dashed rgba(0,0,0,.25); transform: rotate(2deg); }
+.catalog .callno { display: inline-block; font: 700 13px/1 var(--body); letter-spacing: .06em; color: var(--pink); border: 2px solid var(--pink); padding: 5px 7px 3px; transform: rotate(-2deg); }
+.catalog h3 { font: 400 27px/1.05 var(--display); text-transform: uppercase; margin: 12px 0 12px; text-wrap: balance; }
 .catalog p { margin: 0 0 12px; max-width: 60ch; }
-.catalog dl { margin: 0 0 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
-.catalog dt { font-weight: 700; color: #6B5E3F; }
+.catalog dl { margin: 0 0 18px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 15px; }
+.catalog dt { font-weight: 700; background: var(--yellow); padding: 0 4px; align-self: start; }
 .catalog dd { margin: 0; }
-.catalog .acts { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 22px; }
-.catalog .acts a, .catalog .acts button { border-radius: 10px; padding: 9px 13px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1.5px solid var(--ink); background: none; color: var(--ink); }
-.catalog .acts a.go { background: var(--ink); color: var(--card); }
+.catalog .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.catalog .acts a, .catalog .acts button { padding: 8px 12px; font-weight: 700; font-size: 14px; text-decoration: none; border: 2px solid var(--ink); background: var(--white); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.catalog .acts a.go { background: var(--pink); }
 
-/* Back wall */
-.back { border-top: 1px solid #3C5F55; padding-top: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--soft); }
-.back h2 { font: 400 24px/1.2 var(--display); color: var(--card); margin: 0; text-wrap: balance; }
+/* Back cover */
+.back { border-top: 3px dashed var(--ink); padding-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+.back h2 { font: 400 28px/1.1 var(--display); text-transform: uppercase; margin: 0; text-wrap: balance; }
+.back h2 span { background: linear-gradient(transparent 12%, var(--yellow) 12% 88%, transparent 88%); padding: 0 4px; }
 .back p { margin: 0; max-width: 62ch; }
-.back a.go { align-self: flex-start; background: var(--brass); color: #3A2A0E; font-weight: 700; text-decoration: none; padding: 11px 18px; border-radius: 12px; }
+.back a.go { align-self: flex-start; background: var(--pink); color: var(--ink); font: 400 16px/1 var(--display); text-transform: uppercase; text-decoration: none; padding: 13px 18px 11px; border: 2.5px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transform: rotate(-1deg); }
 .back small { font-size: 13px; }
 
 @media (max-width: 480px) {
-  .front h1 { font-size: 28px; }
+  .front h1 .strip { font-size: 28px; }
+  .front h1 .scrawl { font-size: 38px; }
   .desk { grid-template-columns: 56px minmax(0, 1fr); padding: 12px; }
   .desk > svg { width: 56px; height: 56px; }
-  .bubble p { font-size: 18px; }
-  .book { width: 100px; }
+  .bubble p { font-size: 20px; }
+  .book { width: 104px; }
+  .book .title { font-size: 12px; }
+  .row { gap: 11px; }
 }
 </style>
 </head>
@@ -110,8 +129,8 @@ dialog::backdrop { background: rgba(10, 22, 19, .7); }
 
   <header class="front">
     <div>
-      <h1>Sunset Apps Library</h1>
-      <p>Tools made by neighbors, for neighbors. Take one off the shelf.</p>
+      <h1><span class="strip">Sunset Apps</span><span class="scrawl">Library</span></h1>
+      <p>Tools made by neighbors, for neighbors. <b>Free.</b> Take one, make one.</p>
     </div>
     <div class="plaque" id="plaque"></div>
   </header>
@@ -131,7 +150,7 @@ dialog::backdrop { background: rgba(10, 22, 19, .7); }
   <main class="shelves" id="shelves"></main>
 
   <footer class="back">
-    <h2>Don&rsquo;t see it? Write the next one.</h2>
+    <h2>Don&rsquo;t see it? <span>Write the next one.</span></h2>
     <p>Every book here started as one neighbor&rsquo;s idea. Each shelf keeps an open spot. Start yours in Relational Builder, or bring the idea to office hours and build it with someone.</p>
     <a class="go" id="build-link" target="_blank" rel="noopener">Start building</a>
     <small>Call numbers say how far a tool reaches: BLK is one block, OUT is the Outer Sunset, SUN is all of the Sunset. Knowy here is a demo and only knows these shelves.</small>
@@ -195,11 +214,11 @@ const BOOKS = {
 };
 
 const SHELVES = [
-  { code: 'H', name: 'What’s happening',  need: 'Something to do today',   color: '#C4503A', books: ['today', 'wave'] },
-  { code: 'P', name: 'Find your people',       need: 'Meet neighbors',          color: '#2B7F93', books: ['guide', 'club'] },
-  { code: 'S', name: 'Borrow and share',       need: 'Borrow something',        color: '#B9862B', books: ['supplies'] },
-  { code: 'B', name: 'For your block',         need: 'Do something on my block', color: '#6A558F', books: ['cozy', 'party'] },
-  { code: 'W', name: 'Wander and wonder',      need: 'Get to know this place',  color: '#4F7F4A', books: ['field', 'knowy'] }
+  { code: 'H', name: 'What’s happening',  need: 'Something to do today',   color: 'var(--pink)', books: ['today', 'wave'] },
+  { code: 'P', name: 'Find your people',       need: 'Meet neighbors',          color: 'var(--blue)', books: ['guide', 'club'] },
+  { code: 'S', name: 'Borrow and share',       need: 'Borrow something',        color: 'var(--yellow)', books: ['supplies'] },
+  { code: 'B', name: 'For your block',         need: 'Do something on my block', color: '#FF8E3C', books: ['cozy', 'party'] },
+  { code: 'W', name: 'Wander and wonder',      need: 'Get to know this place',  color: '#7BD66B', books: ['field', 'knowy'] }
 ];
 SHELVES.forEach(s => s.books.forEach((id, i) => Object.assign(BOOKS[id], { id, shelf: s, call: `${BOOKS[id].reach} · ${s.code}.${i + 1}` })));
 
@@ -227,10 +246,10 @@ function drawShelves() {
     <section class="shelf" aria-label="${esc(s.name)}">
       <h2>${esc(s.name)}</h2>
       <div class="row">
-        ${s.books.map(id => { const b = BOOKS[id]; return `<button type="button" class="book ${HEIGHTS[n++ % 3]}" data-id="${id}" style="background:${s.color}">
+        ${s.books.map(id => { const b = BOOKS[id]; return `<button type="button" class="book ${HEIGHTS[n++ % 3]}" data-id="${id}" style="background-color:${s.color}">
             <span class="title">${esc(b.name)}</span><span class="call">${esc(b.call)}</span></button>`; }).join('')}
         <a class="book ghost short" href="${PLACE.buildUrl}" target="_blank" rel="noopener">
-          <span class="plus">+</span><span class="title">Not written yet. Build one for this shelf.</span></a>
+          <span class="plus">+</span><span class="title">Not written yet. Build it.</span></a>
       </div>
       <div class="plank"></div>
     </section>`).join('');
