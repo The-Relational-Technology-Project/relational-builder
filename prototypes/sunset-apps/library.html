@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunset Apps library</title>
+<meta name="claude:search" content="A demo of a neighborhood app store drawn as a small library for San Francisco's Sunset District. Tools made by neighbors sit face-out on wooden shelves sorted by what you are looking for, each with a catalog card and a call number for the area it reaches. Knowy, a small robot plover, is the librarian: tell it what you need and it pulls books forward, and every shelf keeps an empty spot that invites you to build what is missing. Deep green reading room with brass and card-stock details.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one column. Librarian's desk on top, then shelves, each a plank of face-out books. */
+  --wall: #1E3932;
+  --wall-2: #284A41;
+  --wood: #9A6638;
+  --wood-dark: #5F3C20;
+  --card: #F6EFDD;
+  --ink: #22201B;
+  --brass: #DDAA4A;
+  --soft: #C3D3CA;
+  --display: "Young Serif", Georgia, "Times New Roman", serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--wall); color: var(--card); font: 400 16px/1.5 var(--body); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 56px; display: flex; flex-direction: column; gap: 26px; }
+
+/* Front of house */
+.front { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.front h1 { font: 400 34px/1.05 var(--display); margin: 0; text-wrap: balance; }
+.front p { margin: 6px 0 0; color: var(--soft); max-width: 46ch; }
+.plaque { background: linear-gradient(160deg, #EBC46E, #C8923A); color: #3A2A0E; border-radius: 6px; padding: 8px 14px; font-size: 13px; line-height: 1.3; box-shadow: inset 0 0 0 2px rgba(255,255,255,.3), 0 2px 0 #7B5A22; }
+.plaque b { display: block; font: 400 16px/1.2 var(--display); }
+
+/* The desk */
+.desk { background: var(--wall-2); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: start; border-bottom: 8px solid var(--wood-dark); }
+.desk > svg { width: 76px; height: 76px; background: var(--card); border-radius: 50%; }
+.bubble { background: var(--card); color: var(--ink); border-radius: 4px 16px 16px 16px; padding: 12px 14px; }
+.bubble .who { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7A6A45; }
+.bubble p { margin: 2px 0 0; font: 400 20px/1.25 var(--display); text-wrap: balance; }
+.bubble p.small { font: 400 15px/1.45 var(--body); margin-top: 6px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.picks button, .picks a { border: 1.5px solid #CDBD94; background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 11px; font-weight: 600; font-size: 14px; text-decoration: none; }
+.picks a.go { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.askrow { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.ask { display: flex; gap: 8px; }
+.ask input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1.5px solid #47695F; background: #17302A; color: var(--card); }
+.ask input::placeholder { color: #8FA79C; }
+.ask button { border: 0; border-radius: 12px; background: var(--brass); color: #3A2A0E; font-weight: 700; padding: 11px 18px; }
+.needs { display: flex; gap: 8px; flex-wrap: wrap; }
+.needs button { border: 1.5px solid #47695F; background: none; color: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+.needs button:hover { border-color: var(--brass); }
+
+/* Shelves */
+.shelves { display: flex; flex-direction: column; gap: 22px; }
+.shelf h2 { margin: 0 0 10px; font: 400 13px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--brass); display: flex; align-items: center; gap: 10px; }
+.shelf h2::after { content: ""; flex: 1; height: 1px; background: #3C5F55; }
+.row { display: flex; gap: 12px; align-items: flex-end; overflow-x: auto; padding: 14px 10px 0; background: linear-gradient(#17302A, #1B352E); border-radius: 10px 10px 0 0; min-height: 190px; }
+.plank { height: 14px; background: linear-gradient(var(--wood), var(--wood-dark)); border-radius: 0 0 4px 4px; box-shadow: 0 8px 14px rgba(0,0,0,.35); }
+.book { flex: none; width: 112px; height: 160px; border: 0; border-radius: 3px 8px 8px 3px; padding: 12px 10px 10px 16px; text-align: left; position: relative; display: flex; flex-direction: column; justify-content: space-between; color: #fff; box-shadow: inset 7px 0 0 rgba(0,0,0,.2), inset 9px 0 0 rgba(255,255,255,.14), 3px 0 0 #EDE6D2, 5px 2px 6px rgba(0,0,0,.4); text-decoration: none; }
+.book .title { font: 400 15px/1.15 var(--display); overflow-wrap: anywhere; }
+.book .call { align-self: flex-start; background: var(--card); color: var(--ink); font: 700 10px/1.2 var(--body); letter-spacing: .04em; padding: 3px 5px; border-radius: 2px; }
+.book.tall { height: 172px; }
+.book.short { height: 148px; }
+.book.ghost { background: none; border: 2px dashed #5E8275; box-shadow: none; color: var(--soft); border-radius: 8px; padding-left: 10px; }
+.book.ghost .title { font: 600 14px/1.3 var(--body); }
+.book.ghost .plus { font: 400 30px/1 var(--display); color: var(--brass); }
+.book.dim { opacity: .25; }
+.book.pulled { transform: translateY(-10px); box-shadow: inset 7px 0 0 rgba(0,0,0,.2), inset 9px 0 0 rgba(255,255,255,.14), 3px 0 0 #EDE6D2, 0 0 0 3px var(--brass), 5px 8px 14px rgba(0,0,0,.5); }
+@media (prefers-reduced-motion: no-preference) { .book { transition: transform .18s ease, opacity .18s ease; } .book:not(.dim):hover { transform: translateY(-6px); } }
+
+/* Catalog card */
+dialog { border: 0; padding: 0; background: none; max-width: min(460px, calc(100% - 28px)); width: 100%; color: var(--ink); }
+dialog::backdrop { background: rgba(10, 22, 19, .7); }
+.catalog { background: var(--card); border-radius: 6px; padding: 20px 20px 18px; position: relative; background-image: repeating-linear-gradient(transparent 0 27px, #E3D8BC 27px 28px); background-position: 0 58px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.catalog::before { content: ""; position: absolute; left: 50%; bottom: 10px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--wall); opacity: .85; }
+.catalog .callno { font: 700 13px/1 var(--body); letter-spacing: .08em; color: #8A2E1E; }
+.catalog h3 { font: 400 25px/1.15 var(--display); margin: 8px 0 12px; text-wrap: balance; }
+.catalog p { margin: 0 0 12px; max-width: 60ch; }
+.catalog dl { margin: 0 0 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.catalog dt { font-weight: 700; color: #6B5E3F; }
+.catalog dd { margin: 0; }
+.catalog .acts { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 22px; }
+.catalog .acts a, .catalog .acts button { border-radius: 10px; padding: 9px 13px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1.5px solid var(--ink); background: none; color: var(--ink); }
+.catalog .acts a.go { background: var(--ink); color: var(--card); }
+
+/* Back wall */
+.back { border-top: 1px solid #3C5F55; padding-top: 20px; display: flex; flex-direction: column; gap: 12px; color: var(--soft); }
+.back h2 { font: 400 24px/1.2 var(--display); color: var(--card); margin: 0; text-wrap: balance; }
+.back p { margin: 0; max-width: 62ch; }
+.back a.go { align-self: flex-start; background: var(--brass); color: #3A2A0E; font-weight: 700; text-decoration: none; padding: 11px 18px; border-radius: 12px; }
+.back small { font-size: 13px; }
+
+@media (max-width: 480px) {
+  .front h1 { font-size: 28px; }
+  .desk { grid-template-columns: 56px minmax(0, 1fr); padding: 12px; }
+  .desk > svg { width: 56px; height: 56px; }
+  .bubble p { font-size: 18px; }
+  .book { width: 100px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="front">
+    <div>
+      <h1>Sunset Apps Library</h1>
+      <p>Tools made by neighbors, for neighbors. Take one off the shelf.</p>
+    </div>
+    <div class="plaque" id="plaque"></div>
+  </header>
+
+  <section class="desk" aria-label="Ask the librarian">
+    <span id="bird"></span>
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+    <div class="askrow">
+      <form class="ask" id="ask-form">
+        <input id="ask" autocomplete="off" placeholder="I'm looking for..." aria-label="Tell Knowy what you are looking for">
+        <button type="submit" id="ask-go">Ask</button>
+      </form>
+      <div class="needs" id="needs"></div>
+    </div>
+  </section>
+
+  <main class="shelves" id="shelves"></main>
+
+  <footer class="back">
+    <h2>Don&rsquo;t see it? Write the next one.</h2>
+    <p>Every book here started as one neighbor&rsquo;s idea. Each shelf keeps an open spot. Start yours in Relational Builder, or bring the idea to office hours and build it with someone.</p>
+    <a class="go" id="build-link" target="_blank" rel="noopener">Start building</a>
+    <small>Call numbers say how far a tool reaches: BLK is one block, OUT is the Outer Sunset, SUN is all of the Sunset. Knowy here is a demo and only knows these shelves.</small>
+  </footer>
+</div>
+
+<dialog id="card" aria-labelledby="card-title"><div class="catalog" id="card-body"></div></dialog>
+
+<script>
+/* ------------------------------------------------------------------
+   THE PARTS TO CHANGE WHEN YOU REMIX THIS
+   1. PLACE: the name, the office hours, where to send people to build.
+   2. BOOKS: one entry per thing neighbors have made.
+   3. SHELVES: how your place sorts them. Sort by what people come in
+      looking for, not by what the tool is.
+------------------------------------------------------------------- */
+const PLACE = {
+  name: 'the Sunset',
+  hours: { weekday: 4, from: 14, to: 16, label: 'Thursdays, 2 to 4pm', where: '', forWhat: 'Questions, ideas, troubleshooting' },
+  buildUrl: 'https://relationalbuilder.org',
+  knowyUrl: 'https://knowy.org'
+};
+
+const BOOKS = {
+  today:    { name: 'Outer Sunset Today', url: 'https://outersunset.today', reach: 'OUT', where: 'Outer Sunset',
+              about: 'One page for what’s going on today: every event with its source, the weather, the school lunch, what the bakery is baking, and the day’s local news.',
+              goodFor: 'Deciding what to do tonight',
+              words: ['today','tonight','happening','events','event','weekend','news','weather','lunch','bakery','calendar','something to do','going on'] },
+  wave:     { name: 'The Sunset Wave', url: 'https://thesunsetwave.org', reach: 'SUN', where: 'West of 19th Ave, Lincoln to Sloat',
+              about: 'A day of gatherings on every block: Saturday, March 20, 2027. Find your block on the map. An open dot waits for a host, a waving hand means a neighbor said yes.',
+              goodFor: 'Hosting coffee in your driveway, or finding who is',
+              words: ['host','hosting','gathering','gatherings','wave','equinox','march','my block','meet my neighbors','microgrant','funds'] },
+  guide:    { name: 'Outer Sunset Community Guide', url: 'https://outersunset.us', reach: 'OUT', where: 'Outer Sunset',
+              about: 'A hand-kept list of local groups sorted by what they are for: outdoors, care, making, civic life, faith, food. Anyone can suggest one. Also in Chinese.',
+              goodFor: 'Finding a group that fits you',
+              words: ['groups','group','meet','people','friends','community','connect','join','volunteer','lonely','chinese','directory','faith','surf','run','garden'] },
+  club:     { name: 'Sunset Social Club', url: 'https://sunsetsocialclub.org', reach: 'SUN', where: 'The Sunset',
+              about: 'A free neighborhood club started by two Sunset neighbors. The club behind The Sunset Wave.',
+              goodFor: 'Showing up and hanging out',
+              words: ['club','social','hang out','meet','friends','neighbors','join','fun'] },
+  supplies: { name: 'Community Supplies', url: 'https://communitysupplies.org', reach: 'SUN', where: 'Sunset and Richmond',
+              about: 'A lending library without a building. Neighbors list the tools, party gear and supplies they are happy to lend. Borrowing is a conversation between neighbors.',
+              goodFor: 'A ladder for the afternoon, a canopy for the party',
+              words: ['borrow','lend','share','tools','tool','ladder','drill','supplies','gear','tent','canopy','table','chairs','free','stuff'] },
+  cozy:     { name: 'Cozy Corner', url: 'https://cozycorner.place', reach: 'BLK 48', where: '48th Ave between Lincoln and Irving',
+              about: 'One block’s own site, in English and Spanish: street cleaning reminders with 8am texts, this week’s events, an ideas board, and a welcome for new neighbors.',
+              goodFor: 'Never getting a street cleaning ticket again',
+              words: ['block','street cleaning','cleaning','parking','ticket','reminder','new neighbor','moved','welcome','ideas','48th','spanish','emergency','prep'] },
+  party:    { name: 'Block Party Planner', url: 'https://cozycorner.place/block-party', reach: 'BLK 48', where: '48th Ave between Lincoln and Irving',
+              about: 'One page that runs a block party: the plan in two sentences, a potluck sign-up, and volunteer roles neighbors can claim, from barricades to the pet parade.',
+              goodFor: 'Closing the street for a day',
+              words: ['block party','party','potluck','volunteer','sign up','signup','barricade','street closure','celebrate'] },
+  field:    { name: 'Outer Sunset Field Guide', url: 'https://outersunset.place', reach: 'OUT', where: 'Outer Sunset',
+              about: 'A walking companion. Open it on the sidewalk and see what is nearby: a historical photo, a short note, the walk time to the next stop, and neighbors’ dreams for the place.',
+              goodFor: 'A slow walk with someone new to the neighborhood',
+              words: ['walk','walking','history','historic','tour','photos','wander','explore','learn','kids','past','dunes'] },
+  knowy:    { name: 'Knowy Plover', url: 'https://knowy.org', reach: 'OUT', where: 'Outer Sunset',
+              about: 'The neighborhood’s robot. Ask it anything. It answers from public neighborhood notes with sources, says so when it doesn’t know, and points you to neighbors.',
+              goodFor: 'The question you don’t know who to ask',
+              words: ['ask','question','robot','ai','agent','tide','plover','who should i talk','anything'] }
+};
+
+const SHELVES = [
+  { code: 'H', name: 'What’s happening',  need: 'Something to do today',   color: '#C4503A', books: ['today', 'wave'] },
+  { code: 'P', name: 'Find your people',       need: 'Meet neighbors',          color: '#2B7F93', books: ['guide', 'club'] },
+  { code: 'S', name: 'Borrow and share',       need: 'Borrow something',        color: '#B9862B', books: ['supplies'] },
+  { code: 'B', name: 'For your block',         need: 'Do something on my block', color: '#6A558F', books: ['cozy', 'party'] },
+  { code: 'W', name: 'Wander and wonder',      need: 'Get to know this place',  color: '#4F7F4A', books: ['field', 'knowy'] }
+];
+SHELVES.forEach(s => s.books.forEach((id, i) => Object.assign(BOOKS[id], { id, shelf: s, call: `${BOOKS[id].reach} · ${s.code}.${i + 1}` })));
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KNOWY_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="24" y1="13" x2="27" y2="5" stroke="#17323B" stroke-width="2" stroke-linecap="round"/><circle cx="27.500" cy="4.500" r="3.200" fill="#E89B1C" stroke="#17323B" stroke-width="1.500"/><path d="M48 36 L61 33 L50 44 Z" fill="#C9A77A" stroke="#17323B" stroke-width="2" stroke-linejoin="round"/><ellipse cx="33" cy="39" rx="19" ry="15" fill="#FFFDF6" stroke="#17323B" stroke-width="2"/><circle cx="22" cy="25" r="12.500" fill="#FFFDF6" stroke="#17323B" stroke-width="2"/><path d="M10.500 21 A12.500 12.500 0 0 1 33.500 20 Q22 15 10.500 21 Z" fill="#C9A77A" stroke="#17323B" stroke-width="2" stroke-linejoin="round"/><ellipse cx="38" cy="40" rx="11" ry="7" fill="#C9A77A" stroke="#17323B" stroke-width="2"/><path d="M11 27 L2 29.500 L11 31 Z" fill="#17323B"/><ellipse cx="20" cy="26" rx="8" ry="4.200" fill="#17323B"/><circle cx="23.500" cy="25.500" r="4.200" fill="#fff" stroke="#6FB3D2" stroke-width="2"/><circle cx="23.500" cy="25.500" r="1.700" fill="#17323B"/><line x1="29" y1="53" x2="29" y2="61" stroke="#17323B" stroke-width="2" stroke-linecap="round"/><line x1="37" y1="53" x2="37" y2="61" stroke="#17323B" stroke-width="2" stroke-linecap="round"/></svg>`;
+$('#bird').outerHTML = KNOWY_SVG;
+$('#build-link').href = PLACE.buildUrl;
+
+function nextHours() {
+  const h = PLACE.hours, now = new Date();
+  let days = (h.weekday - now.getDay() + 7) % 7;
+  if (days === 0 && now.getHours() >= h.to) days = 7;
+  if (days === 0) return now.getHours() >= h.from ? 'On now' : 'Today';
+  const d = new Date(now); d.setDate(now.getDate() + days);
+  return 'Next: ' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+$('#plaque').innerHTML = `<b>Office hours</b>${esc(PLACE.hours.label)}${PLACE.hours.where ? ', ' + esc(PLACE.hours.where) : ''}<br>${esc(PLACE.hours.forWhat)}. ${nextHours()}`;
+
+/* ---------------- Shelves ---------------- */
+const HEIGHTS = ['', 'tall', 'short'];
+function drawShelves() {
+  let n = 0;
+  $('#shelves').innerHTML = SHELVES.map(s => `
+    <section class="shelf" aria-label="${esc(s.name)}">
+      <h2>${esc(s.name)}</h2>
+      <div class="row">
+        ${s.books.map(id => { const b = BOOKS[id]; return `<button type="button" class="book ${HEIGHTS[n++ % 3]}" data-id="${id}" style="background:${s.color}">
+            <span class="title">${esc(b.name)}</span><span class="call">${esc(b.call)}</span></button>`; }).join('')}
+        <a class="book ghost short" href="${PLACE.buildUrl}" target="_blank" rel="noopener">
+          <span class="plus">+</span><span class="title">Not written yet. Build one for this shelf.</span></a>
+      </div>
+      <div class="plank"></div>
+    </section>`).join('');
+}
+function highlight(ids) {
+  document.querySelectorAll('.book[data-id]').forEach(el => {
+    el.classList.toggle('pulled', !!ids && ids.includes(el.dataset.id));
+    el.classList.toggle('dim', !!ids && !ids.includes(el.dataset.id));
+  });
+}
+
+/* ---------------- Catalog card ---------------- */
+const dlg = $('#card');
+function openCard(id) {
+  const b = BOOKS[id];
+  $('#card-body').innerHTML = `
+    <div class="callno">${esc(b.call)} &nbsp; ${esc(b.shelf.name).toUpperCase()}</div>
+    <h3 id="card-title">${esc(b.name)}</h3>
+    <p>${esc(b.about)}</p>
+    <dl><dt>Good for</dt><dd>${esc(b.goodFor)}</dd><dt>Reaches</dt><dd>${esc(b.where)}</dd></dl>
+    <div class="acts">
+      <a class="go" href="${b.url}" target="_blank" rel="noopener">Open ${esc(b.url.replace('https://', ''))}</a>
+      <a href="${PLACE.buildUrl}" target="_blank" rel="noopener">Build one for your place</a>
+      <button type="button" id="card-close">Back to the shelves</button>
+    </div>`;
+  dlg.showModal();
+  $('#card-close').onclick = () => dlg.close();
+}
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+$('#shelves').addEventListener('click', e => { const b = e.target.closest('.book[data-id]'); if (b) openCard(b.dataset.id); });
+
+/* ---------------- Knowy, the librarian ----------------
+   This demo Knowy is a small script: it matches your words against the
+   shelves and says so when nothing fits. A real one would answer from
+   the neighborhood's notes (see knowy.org) and keep the same manners:
+   cite what it knows, say "I don't know", point to neighbors. */
+function matchBooks(q) {
+  const text = ' ' + q.toLowerCase().replace(/[^a-z0-9 ]/g, ' ') + ' ';
+  return Object.values(BOOKS).map(b => {
+    let score = 0;
+    b.words.forEach(w => { if (text.includes(' ' + w + ' ') || (w.length > 4 && text.includes(w))) score += w.includes(' ') ? 2 : 1; });
+    if (text.includes(b.name.toLowerCase())) score += 4;
+    return { b, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.b);
+}
+function answer(q) {
+  const lq = q.toLowerCase(), h = PLACE.hours;
+  const shelf = SHELVES.find(s => s.need.toLowerCase() === lq);
+  if (shelf) return { head: `Try the “${shelf.name}” shelf.`, picks: shelf.books };
+  if (/office hours|troubleshoot|stuck|broken|not working|in person|talk to (a|some)|who (can|do) i ask|help/.test(lq))
+    return { head: `Come to office hours: ${h.label}.`, body: `Bring questions, ideas, or something that isn’t working. ${nextHours()}.` };
+  if (/\bbuild\b|have an idea|my idea|something else|wish there (was|were)|doesn.?t exist|missing|make (a|an|my) (app|tool|site|map)/.test(lq))
+    return { head: 'Then it might be yours to write.', body: 'Every book here started as one neighbor’s idea. Start it in Relational Builder, or bring it to office hours and build it with someone.', link: { href: PLACE.buildUrl, label: 'Start building' } };
+  if (/who (made|runs|built)|what is this|how does this work|are you (a |an )?(robot|ai|real)/.test(lq))
+    return { head: 'I’m a demo of Knowy, the neighborhood’s robot.', body: 'I only know these shelves. The real Knowy answers from neighborhood notes and is looked after by neighbors.', link: { href: PLACE.knowyUrl, label: 'Meet the real Knowy' } };
+  const hit = matchBooks(q);
+  if (hit.length) return { head: hit.length === 1 ? 'I pulled one forward for you.' : `I pulled ${hit.length} forward for you.`, picks: hit.map(b => b.id) };
+  return { head: 'Nothing on the shelves for that yet.', body: `I only know the ${Object.keys(BOOKS).length} books here. You could write the next one, or ask at office hours (${h.label}).`, link: { href: PLACE.buildUrl, label: 'Build what’s missing' }, none: true };
+}
+function speak(a, asked) {
+  let html = `<div class="who">Knowy, librarian${asked ? ' · you asked: ' + esc(asked) : ''}</div><p>${esc(a.head)}</p>`;
+  if (a.body) html += `<p class="small">${esc(a.body)}</p>`;
+  html += '<div class="picks">';
+  (a.picks || []).forEach(id => html += `<button type="button" data-id="${id}">${esc(BOOKS[id].name)}</button>`);
+  if (a.link) html += `<a class="go" href="${a.link.href}" target="_blank" rel="noopener">${esc(a.link.label)} &rarr;</a>`;
+  if (asked) html += `<button type="button" id="reset">Show every shelf</button>`;
+  html += '</div>';
+  $('#bubble').innerHTML = html;
+  highlight(a.picks || (a.none ? [] : null));
+}
+function hello() { speak({ head: 'What kind of thing are you looking for?', body: 'Tell me in your own words, or pick one below. I’ll pull the right books forward.' }); }
+function ask(q) { speak(answer(q), q); }
+$('#needs').innerHTML = SHELVES.map(s => `<button type="button">${esc(s.need)}</button>`).join('') + '<button type="button">Something else</button><button type="button">When are office hours?</button>';
+$('#needs').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); });
+$('#ask-form').addEventListener('submit', e => { e.preventDefault(); const i = $('#ask'), q = i.value.trim(); if (q) { ask(q); i.value = ''; } });
+$('#bubble').addEventListener('click', e => {
+  if (e.target.id === 'reset') return hello();
+  const b = e.target.closest('[data-id]'); if (b) openCard(b.dataset.id);
+});
+
+drawShelves(); hello();
+</script>
+</body>
+</html>
