@@ -32,7 +32,7 @@ import { isSuperAdmin } from '@/cloud/account-requests';
 import { GalleryToolBuilders } from '@/components/GalleryToolBuilders';
 import { EventShelf } from '@/components/EventShowcase';
 import { EventInspiration } from '@/components/EventInspiration';
-import { fetchMyEvents, eventScopeFor, eventCodeOfScope, type EventShelfInfo } from '@/cloud/event-showcase';
+import { fetchMyEvents, eventScopeFor, eventCodeOfScope, OPEN_WALL_CODE, OPEN_WALL_NAME, type EventShelfInfo } from '@/cloud/event-showcase';
 import { useNearbyStore } from '@/store/nearby-store';
 import {
   catchmentContains, describeCatchment, formatMiles, isPlaceRooted, nearestLabel, nearestMiles, NEARBY_FILTERS_ENABLED, NEARBY_RADII_MILES, type GeoLocation,
@@ -309,6 +309,14 @@ export function CommonsGallery() {
           location: prior?.location ?? ev.location,
           eventDate: prior?.eventDate ?? ev.event_date,
           archived: !!ev.archived_at,
+        });
+      }
+      // The open wall is everyone's: what builders with their own tools
+      // have shared, next to the rooms this viewer has been in
+      if (!shelves.has(OPEN_WALL_CODE)) {
+        shelves.set(OPEN_WALL_CODE, {
+          code: OPEN_WALL_CODE, name: OPEN_WALL_NAME, admin: false, studioSlug: null,
+          location: null, eventDate: null, archived: false,
         });
       }
       setEventShelves([...shelves.values()]);
@@ -956,6 +964,8 @@ export function CommonsGallery() {
           <p className="text-sm text-muted-foreground">
             {scope === 'commons'
               ? 'Tools, practices, and recipes from the civic commons – ready to be remixed, with attribution and lineage, for your place.'
+              : eventShelf?.code === OPEN_WALL_CODE
+                ? 'What people have built for their neighborhoods with their own tools (Claude Code, Cursor, anything else) and chose to share through the Relational Tech MCP server. Every builder has this shelf. A card with a way to reach its builder is an invitation to use it.'
               : isEventScope
                 ? `What the room built — pinned by the builders themselves via Share Live — with the neighborhood's own tools beneath for inspiration. Only people at the event${eventShelf?.admin ? ' and its hosts' : ''} have this shelf.`
                 : 'Your studio’s own examples, prompts, and materials — for approved members to build from and remix, with the studio’s principles live in every build.'}

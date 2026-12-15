@@ -152,8 +152,14 @@ Chat/Builder Panel  |  Preview Sandbox (iframe)  |  RTP Knowledge Base Panel
   tools; `scripts/export-builder-knowledge.mjs` renders it, the principles,
   and the frames to `public/knowledge/*.md` (prebuild) for the RT MCP server.
   `supabase/functions/commons-bridge/` is the server's door into the
-  Builder (build day wall, civic endpoints, seeds, the build day inbox) —
-  see `docs/MCP-SERVER.md`
+  Builder (build day wall, civic endpoints, seeds, the build day inbox,
+  rooms, the open wall) — see `docs/MCP-SERVER.md`. A room is one build day
+  or studio, served at its own MCP address (`/s/<key>/mcp`); a live event
+  code opens its studio's private shelf to outside tools, a slug alone only
+  what was shared. The open wall (event code `OPEN`, kept inactive by a
+  check constraint) takes builds that belong to no event, confirmed by
+  email. `src/project/mcp-config.ts` puts a `.mcp.json` naming the server
+  in source zips and newly connected repos
 - `src/knowledge/geo.ts` — places for the commons: the location shape every
   gallery item can carry (`metadata.location` on commons rows, a `location`
   column on studio items and event codes), distance math, and the browser

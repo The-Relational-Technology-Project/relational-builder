@@ -236,7 +236,7 @@ export function PublishDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         const sourceFiles = isFramework ? materializeSource(files) : files;
         // Human-scale branch: the app's Community Cloud data rides along
         const dataFiles = await appDataFilesForExport();
-        const blob = await exportProjectZip([...sourceFiles, ...dataFiles], projectName, lineage, publicEnvVars, buildPrompt);
+        const blob = await exportProjectZip([...sourceFiles, ...dataFiles], projectName, lineage, publicEnvVars, buildPrompt, { source: true });
         const safeName = projectName.replace(/[^a-zA-Z0-9-_]/g, '-');
         downloadBlob(blob, `${safeName}.zip`);
         setResult({ url: '' }); // signals success for download

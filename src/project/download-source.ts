@@ -37,6 +37,6 @@ export async function downloadSourceZip(): Promise<void> {
   // Human-scale branch: the app's Community Cloud data rides along under
   // /data/export (empty unless the flag is on and the project has an app)
   const dataFiles = await appDataFilesForExport();
-  const blob = await exportProjectZip([...sourceFiles, ...dataFiles], name, project.lineage, publicEnvVars, buildPrompt);
+  const blob = await exportProjectZip([...sourceFiles, ...dataFiles], name, project.lineage, publicEnvVars, buildPrompt, { source: true });
   downloadBlob(blob, `${name.replace(/[^a-zA-Z0-9-_]/g, '-')}.zip`);
 }

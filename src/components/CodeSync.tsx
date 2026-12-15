@@ -20,7 +20,7 @@ import {
   forgeNameForRepo,
 } from '@/project/code-sync';
 import { checkRemoteNow, syncNow } from '@/project/auto-sync';
-import { ensureRepoReadme } from '@/project/repo-readme';
+import { ensureRepoReadme, ensureRepoMcpConfig } from '@/project/repo-readme';
 import { publishToLive, resetSafeCopyToLive } from '@/project/promote';
 import {
   GitBranch,
@@ -340,6 +340,8 @@ function RepoListView({ forge, onBack }: { forge: ForgeId; onBack: () => void })
     // The repo should explain itself to whoever lands on it — written once,
     // an ordinary workspace file from then on (see repo-readme.ts)
     ensureRepoReadme(repo.fullName);
+    // And point the next AI tool that opens it at the commons (mcp-config.ts)
+    ensureRepoMcpConfig();
   };
 
   const handleCreateRepo = async () => {

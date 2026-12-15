@@ -43,6 +43,9 @@ command). No account needed; the room key is the credential for the wall.
 |---|---|
 | `wall` `{event_code}` | One event's demo wall (via `event_showcase_for`), plus the presentation link |
 | `share` `{event_code, project_name, builder_name?, one_liner?, demo_url?, screenshot?, contact_label?, contact_value?, email?, via}` | Pins a project to the wall with the service role: no `owner_id`, no deck, `submitted_via` = `mcp`, `email`, or `host` (the Event Admin page's form). A re-share with the same email and project name replaces the card. |
+| `share` with no `event_code` (or `OPEN`) | The open wall. Needs `email`. The card waits in `open_wall_pending`, a confirmation link is mailed, and `GET ?confirm=<token>` pins it and redirects to `/show/OPEN`. At most three waiting links per address per day. |
+| `room` `{key}` | Everything an outside tool needs to work inside one place. The key is an event code or a studio slug. Returns the room (name, kind, live, place, studio), its wall, its event shelf, and the studio library the key opens. |
+| `studio_item` `{key, id}` | One studio library item in full, under the same access rule as `room` |
 | `civic_endpoints` `{city?}` | Active rows from `city_data_endpoints` through the anon-callable `public_city_data_endpoints()` RPC |
 | `seeds` `{query?, limit?}` / `seed` `{share_slug}` | Shared prompts (`prompts.is_shared`), with `?prompt=<slug>` links back into the Builder |
 | `POST ?inbound=resend` | The build day inbox (below) |
@@ -67,6 +70,97 @@ in the public `studio-library` bucket under `event-wall/`, like Share Live's.
 
 Both migrations are applied to production (Oct 14, 2026). The UI treats a
 missing `submitted_via` as the Builder's own door.
+
+## Rooms: a build day is a small studio
+
+As of server v0.10.0 a connection can start inside one place:
+`mcp.relationaltechproject.org/s/<key>/mcp`. The key is a build day's event
+code or a studio's slug, and the `room` action above is what the server
+asks. A host or Studio Admin hands out one URL; there is no second server
+to run.
+
+This works because an event already carries what a studio carries: a wall
+(`event_showcase`), a shelf (`event_shelf_items`), a place
+(`event_codes.location`), keepers (`event_admins`), a gallery address
+(`/gallery?shelf=event:CODE`), and optionally the studio it belongs to
+(`event_codes.studio_slug`). So every build day is a mini studio from the
+moment its code exists, and a place that wants to keep going already has
+its seeded wall and shelf. What "becoming a studio" still takes is a row
+in the KB project's `studios` table, a `studio_settings` row, the event's
+admins made Studio Admins, and `studio_slug` set on the code. Nothing has
+to move. That promotion is a steward's act and is not built yet.
+
+**Who sees a studio's private shelf from outside the Builder.** Whoever
+holds a live event code that names the studio. That is the rule at the
+door already: `claim_studio_intent` approves a key holder into a gated
+studio. A lapsed or archived code, or a bare studio slug, gets only items
+a Studio Admin has shared (`visibility = 'shared'`), unless the studio is
+open. Pending offers never leave. Worth knowing: a code with no expiry is
+a standing key to that studio's library for any AI tool, not only for
+making an account. Give studio codes an expiry, or archive them when the
+day is over.
+
+A room that is no longer live can still be read (the gallery outlives the
+event) but takes no new cards.
+
+## The open wall
+
+A builder with their own tools and no build day had nowhere light to put a
+build: only the steward-reviewed contribution queue. The open wall is a
+standing room for that, code `OPEN`
+(`supabase/migrations/20261215090000_open_wall_and_rooms.sql`).
+
+- It is an `event_codes` row, so `/show/OPEN`, `event_showcase_for`, and
+  the gallery shelf all work unchanged. Every signed-in builder has the
+  shelf in the gallery switcher (`OPEN_WALL_CODE` in
+  `src/cloud/event-showcase.ts`).
+- The row is **inactive**, and a check constraint keeps it that way: an
+  active code vouches for an account at the door, and this one must never
+  be a way in.
+- Nobody holds a key to it, so the builder's own inbox is the key. The
+  server's `share-build` tool sends the card with an email; the bridge
+  mails a link; the card goes up when the link is opened. The address is
+  stored as `submitter_email` (service role only) and never shown.
+- A card carries a way to reach its builder only when they offered one.
+  That contact is the whole of "connections between builders" for now:
+  the wall introduces, it does not host. The confirmed address is what a
+  later double opt-in introduction would be mailed to.
+- Removing a card: a steward deletes the `event_showcase` row (dashboard,
+  for now; the Event Admin page works for whoever is made an admin of
+  `OPEN`).
+
+## What leaves the Builder with the code: `.mcp.json`
+
+`src/project/mcp-config.ts`. A source zip (Publish → Download, and
+"download my codebase") carries a `.mcp.json` naming this server, and so
+does a repo at the moment it is first connected (written into the
+workspace beside the README, an ordinary file from then on). Claude Code,
+Cursor, and other MCP-aware tools read it and offer the server, so someone
+who graduates from the Builder to their own setup stays on the same
+ground. A project's own `.mcp.json` is never replaced, built-site zips do
+not carry one, and repos connected before this existed are left alone
+(adding a file would land a commit nobody asked for).
+
+## Asking once
+
+The server's instructions and its `relational-builder-stance` prompt carry
+one rule to every client: when something works, ask once whether the
+builder wants to share it, nearest place first (their room's wall, the
+open wall, then the commons), and take no for an answer. The server cannot
+push; this sentence in the builder's own AI is the only nudge there is, so
+it is kept to one.
+
+## Not built yet
+
+- **Introductions.** A tool that asks "who else is building this, or near
+  here" and a double opt-in email between two builders. The open wall's
+  confirmed addresses are the ground for it. Worth asking two or three
+  builders with their own setups whether they want this through their AI
+  before building it.
+- **Opt-in in the repo.** A `connect:` block in `.reltech.yml`, beside
+  `place:`, as the consent record for being findable. It needs the network
+  watcher (a separate repo) to index it before it means anything.
+- **Promoting a build day to a studio** (above).
 
 ## The build day inbox (email → wall)
 

@@ -5,6 +5,7 @@ import { buildEnvJs, type PublicEnvVar } from './env-module';
 import { isBinaryFilePath } from './app-icon';
 import { effectiveRuntime, runtimeManifestLines, type ProjectRuntime } from '@/human-scale/runtime';
 import { placeFileContent, placeManifestLines } from './place';
+import { MCP_CONFIG_PATH, MCP_README_LINES, hasMcpConfig, mcpConfigContent } from './mcp-config';
 
 const yamlEscape = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
@@ -111,13 +112,20 @@ export function generateManifest(
   return lines.join('\n');
 }
 
-/** Package project files into a downloadable zip */
+/**
+ * Package project files into a downloadable zip.
+ *
+ * `source` marks a zip someone will open and keep building on (the Download
+ * target, "download my codebase"), as opposed to a built site on its way to
+ * a host. Only source zips carry `.mcp.json` (see mcp-config).
+ */
 export async function exportProjectZip(
   files: FileEntry[],
   projectName: string,
   lineage?: ProjectLineage | null,
   publicEnvVars?: PublicEnvVar[],
   buildPrompt?: { title: string; body: string } | null,
+  options: { source?: boolean } = {},
 ): Promise<Blob> {
   const zip = new JSZip();
 
@@ -148,8 +156,14 @@ export async function exportProjectZip(
     zip.file('place.json', placeFileContent(lineage.place, projectName));
   }
 
-  // Add a basic README
-  zip.file(
+  // The next tool this code opens in starts from the same ground
+  const carriesMcp = Boolean(options.source);
+  if (carriesMcp && !hasMcpConfig(files)) {
+    zip.file(MCP_CONFIG_PATH.slice(1), mcpConfigContent());
+  }
+
+  // Add a basic README, unless the project wrote its own
+  if (!files.some(f => f.path.replace(/^\//, '').toLowerCase() === 'readme.md')) zip.file(
     'README.md',
     [
       `# ${projectName}`,
@@ -164,6 +178,7 @@ export async function exportProjectZip(
       '2. Add the `relational-tech` topic to your repo',
       '3. Your project will appear on [updates.relationaltechproject.org](https://updates.relationaltechproject.org)',
       '',
+      ...(carriesMcp ? [...MCP_README_LINES, ''] : []),
     ].join('\n'),
   );
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
-import { removeFromShowcase, isOutsideBuild, type ShowcaseEntry } from '@/cloud/event-showcase';
+import { removeFromShowcase, isOutsideBuild, type ShowcaseEntry, OPEN_WALL_CODE } from '@/cloud/event-showcase';
 import { fetchEventShow, eventShowLink } from '@/cloud/event-join';
 import { contactHref } from '@/project/share-live';
 import { useAuthStore } from '@/store/auth-store';
@@ -116,6 +116,12 @@ export function EventShelf({
       {entries === null ? (
         <p className="text-sm text-muted-foreground flex items-center gap-2">
           <Loader2 className="size-3.5 animate-spin" /> Loading the shelf…
+        </p>
+      ) : entries.length === 0 && code === OPEN_WALL_CODE ? (
+        <p className="text-sm text-muted-foreground">
+          Nothing on the open wall yet. When someone building with their own
+          AI tool shares what they made through the Relational Tech MCP
+          server, it shows up here.
         </p>
       ) : entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">

@@ -13,6 +13,7 @@ import { useProjectStore } from '@/store/project-store';
 import { useCloudStore } from '@/store/cloud-store';
 import { useLocalProjects } from './local-projects';
 import { needsBuild } from './build-for-publish';
+import { MCP_CONFIG_PATH, MCP_README_LINES, mcpConfigContent } from './mcp-config';
 
 function projectDisplayName(fallback: string): string {
   return (
@@ -64,7 +65,24 @@ export function ensureRepoReadme(repoFullName: string): void {
         ]
       : []),
     '',
+    ...MCP_README_LINES,
+    '',
   ];
 
   store.writeFile('/README.md', lines.join('\n'));
+}
+
+/**
+ * Write /.mcp.json into the workspace when a repo is first connected, so
+ * whoever clones it and opens it in their own AI tool is offered the
+ * Relational Tech MCP server. Same manners as the README: written once,
+ * never over a file the project already has, and a deleted one stays
+ * deleted. Projects connected before this existed are left alone; adding a
+ * file to them would land a commit nobody asked for.
+ */
+export function ensureRepoMcpConfig(): void {
+  const store = useProjectStore.getState();
+  if (store.getFileCount() === 0) return;
+  if (store.getFile(MCP_CONFIG_PATH)) return;
+  store.writeFile(MCP_CONFIG_PATH, mcpConfigContent());
 }

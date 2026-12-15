@@ -59,6 +59,16 @@ export function eventCodeOfScope(scope: string): string | null {
   return scope.startsWith(EVENT_SCOPE_PREFIX) ? scope.slice(EVENT_SCOPE_PREFIX.length) : null;
 }
 
+/**
+ * The open wall: a standing room for builds that belong to no event,
+ * shared by builders working in their own tools (the RT MCP server's
+ * share-build; see docs/MCP-SERVER.md). Its code is an inactive event
+ * code, so it has a wall and a shelf but is never a way in. Every
+ * signed-in builder has this shelf.
+ */
+export const OPEN_WALL_CODE = 'OPEN';
+export const OPEN_WALL_NAME = 'The open wall';
+
 /** A shelf the gallery offers: the event the viewer joined through a room
  *  key, or one they administer (the host sees the wall without joining) */
 export interface EventShelfInfo {

@@ -20,12 +20,24 @@
  *     contact_value?, email?, via?: "mcp" | "email" | "host" }
  *     → { ok, wall_url, entry: { id } }   (replaces the same builder's
  *       earlier card for the same project when an email was given)
+ *     With no event_code (or OPEN) the card is for the open wall: an email
+ *     is required, the card waits, and a link mailed to that address pins
+ *     it → { ok, pending: true, wall_url }
+ *   { action: "room", key }
+ *     → { room, wall_url, gallery_url, wall, shelf, library }
+ *     A key is an event code or a studio slug. See "Rooms" below.
+ *   { action: "studio_item", key, id }
+ *     → { item }   (one library item in full, same access rule as `room`)
  *   { action: "civic_endpoints", city? }
  *     → { endpoints: [{ slug, city, kind, mcp_url, notes }] }
  *   { action: "seeds", query?, limit? }
  *     → { seeds: [{ title, excerpt, share_slug, author_name, updated_at, url }] }
  *   { action: "seed", share_slug }
  *     → { seed: { title, body, share_slug, author_name, updated_at, url } }
+ *
+ * GET ?confirm=<token>
+ *   The link in an open-wall confirmation email. Pins the waiting card and
+ *   redirects to the wall.
  *
  * POST ?inbound=resend  (Resend webhook, Svix-signed; event email.received)
  *   The email's subject carries the event code and the project name
@@ -47,7 +59,7 @@
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
@@ -157,6 +169,8 @@ interface ShareInput {
   oneLiner: string | null;
   demoUrl: string | null;
   screenshot: { bytes: Uint8Array; mime: string } | null;
+  /** A picture already hosted (an open-wall card, confirmed later) */
+  screenshotUrl?: string | null;
   contactLabel: string | null;
   contactValue: string | null;
   email: string | null;
@@ -199,7 +213,7 @@ function decodeDataUrl(v: unknown): { bytes: Uint8Array; mime: string } | null |
 }
 
 async function shareToWall(ev: LiveEvent, input: ShareInput): Promise<{ id: string }> {
-  const screenshotUrl = input.screenshot ? await hostScreenshot(input.screenshot) : null;
+  const screenshotUrl = input.screenshotUrl ?? (input.screenshot ? await hostScreenshot(input.screenshot) : null);
 
   // A re-sent entry replaces the earlier card (same door as Share Live:
   // delete, then insert; the partial unique index backs it up)
@@ -240,6 +254,205 @@ async function shareToWall(ev: LiveEvent, input: ShareInput): Promise<{ id: stri
   }
   const rows = (await res.json()) as { id: string }[];
   return { id: rows[0]?.id ?? '' };
+}
+
+// ── Rooms ────────────────────────────────────────────────────────────
+//
+// A room is what an outside tool works inside: a build day (an event code)
+// or a studio (a slug). The RT MCP server serves a URL per room, so a host
+// or a Studio Admin hands out one address and everything a builder's AI
+// reaches for is already about that place.
+//
+// A build day is a small studio already: a wall (event_showcase), a shelf
+// (event_shelf_items), a place (event_codes.location), keepers
+// (event_admins), a gallery address. When it names a studio
+// (event_codes.studio_slug) the room is that studio's, and its library
+// comes along.
+//
+// Who sees a studio's private shelf: whoever holds a LIVE event code that
+// names the studio. That is the rule at the door already (claim_studio_intent
+// approves a key holder into a gated studio). A lapsed code, or a bare
+// studio slug, sees only what a Studio Admin has shared (visibility
+// 'shared'), unless the studio is open. Pending offers never leave.
+
+/** The open wall: a standing room nobody holds a key to (see the migration) */
+const OPEN_WALL = 'OPEN';
+
+interface EventRow {
+  code: string;
+  name: string;
+  active: boolean;
+  expires_at: string | null;
+  archived_at: string | null;
+  event_date: string | null;
+  studio_slug: string | null;
+  studio_label: string | null;
+  location: { label?: string } | null;
+}
+
+async function eventRow(key: string): Promise<EventRow | null> {
+  const c = key.trim().toUpperCase();
+  if (!/^[A-Z0-9]{3,24}$/.test(c)) return null;
+  const res = await fetch(
+    rest(`/event_codes?select=code,name,active,expires_at,archived_at,event_date,studio_slug,studio_label,location&code=eq.${encodeURIComponent(c)}&limit=1`),
+    { headers: svc() },
+  );
+  if (!res.ok) return null;
+  return ((await res.json()) as EventRow[])[0] ?? null;
+}
+
+function isLive(ev: EventRow): boolean {
+  if (!ev.active || ev.archived_at) return false;
+  return !(ev.expires_at && new Date(ev.expires_at).getTime() < Date.now());
+}
+
+interface StudioRef { slug: string; label: string; access: 'open' | 'gated' }
+
+/** A studio the Builder backend knows: by its settings, its members, or its shelf */
+async function studioRef(slug: string, labelHint?: string | null): Promise<StudioRef | null> {
+  const s = slug.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) return null;
+  const q = encodeURIComponent(s);
+  const [settings, member, item] = await Promise.all([
+    fetch(rest(`/studio_settings?select=access&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
+    fetch(rest(`/studio_memberships?select=studio_label&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
+    fetch(rest(`/studio_library_items?select=id&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
+  ]) as [{ access: string }[], { studio_label: string }[], { id: string }[]];
+  if (!settings[0] && !member[0] && !item[0] && !labelHint) return null;
+  return {
+    slug: s,
+    label: labelHint || member[0]?.studio_label || s,
+    access: settings[0]?.access === 'gated' ? 'gated' : 'open',
+  };
+}
+
+const ITEM_COLUMNS = 'id,kind,title,summary,body,url,attribution,tags,image_url,visibility';
+
+interface LibraryItem {
+  id: string; kind: string; title: string; summary: string | null; body: string | null;
+  url: string | null; attribution: string | null; tags: string[]; image_url: string | null; visibility: string;
+}
+
+async function libraryItems(studio: StudioRef, full: boolean, id?: string): Promise<LibraryItem[]> {
+  let path = `/studio_library_items?select=${ITEM_COLUMNS}&studio_slug=eq.${encodeURIComponent(studio.slug)}&status=eq.approved&order=sort_order.asc,created_at.asc&limit=300`;
+  if (!full) path += '&visibility=eq.shared';
+  if (id) path += `&id=eq.${encodeURIComponent(id)}`;
+  const res = await fetch(rest(path), { headers: svc() });
+  return res.ok ? ((await res.json()) as LibraryItem[]) : [];
+}
+
+interface ResolvedRoom {
+  ev: EventRow | null;
+  studio: StudioRef | null;
+  /** The whole studio shelf, or only what an admin shared */
+  fullLibrary: boolean;
+}
+
+async function resolveRoom(key: string): Promise<ResolvedRoom | null> {
+  const ev = await eventRow(key);
+  if (ev) {
+    const studio = ev.studio_slug ? await studioRef(ev.studio_slug, ev.studio_label) : null;
+    return { ev, studio, fullLibrary: Boolean(studio) && (isLive(ev) || studio!.access === 'open') };
+  }
+  const studio = await studioRef(key);
+  if (!studio) return null;
+  return { ev: null, studio, fullLibrary: studio.access === 'open' };
+}
+
+async function shelfItems(code: string): Promise<unknown[]> {
+  const res = await fetch(rest('/rpc/event_shelf_items_for'), {
+    method: 'POST',
+    headers: svc(),
+    body: JSON.stringify({ p_code: code }),
+  });
+  return res.ok ? ((await res.json()) as unknown[]) : [];
+}
+
+async function describeRoom(key: string): Promise<Record<string, unknown> | null> {
+  const r = await resolveRoom(key);
+  if (!r) return null;
+  const { ev, studio } = r;
+  const open = ev?.code === OPEN_WALL;
+  const live = ev ? isLive(ev) : false;
+  const items = studio ? await libraryItems(studio, r.fullLibrary) : [];
+  const [wall, shelf] = ev ? await Promise.all([wallEntries(ev.code), shelfItems(ev.code)]) : [[], []];
+  return {
+    room: {
+      key: ev ? ev.code : studio!.slug,
+      kind: open ? 'open' : ev ? 'event' : 'studio',
+      name: ev ? ev.name : studio!.label,
+      // A lapsed room can still be read (the gallery outlives the day);
+      // only a live one, or the open wall, takes new cards
+      live,
+      takes_cards: live || open,
+      event_date: ev?.event_date ?? null,
+      place: ev?.location?.label ?? null,
+      studio: studio ? { slug: studio.slug, label: studio.label, access: studio.access } : null,
+    },
+    wall_url: ev ? wallUrl(ev.code) : null,
+    gallery_url: `${siteUrl()}/gallery?shelf=${encodeURIComponent(ev ? `event:${ev.code}` : studio!.slug)}`,
+    wall,
+    shelf,
+    library: studio
+      ? {
+          // 'studio' = the private shelf too; 'shared' = only what an admin shared
+          sees: r.fullLibrary ? 'studio' : 'shared',
+          // Principles ride whole, as they do in the Builder's own prompt
+          principles: items.filter(i => i.kind === 'principle').map(i => ({ id: i.id, title: i.title, summary: i.summary, body: i.body })),
+          items: items.filter(i => i.kind !== 'principle').map(i => ({ id: i.id, kind: i.kind, title: i.title, summary: i.summary, url: i.url, attribution: i.attribution, tags: i.tags })),
+        }
+      : null,
+  };
+}
+
+// ── The open wall ────────────────────────────────────────────────────
+
+const PENDING_DAYS = 7;
+const OPEN_MAILS_PER_DAY = 3;
+
+async function parkOpenCard(input: ShareInput): Promise<void> {
+  const screenshotUrl = input.screenshot ? await hostScreenshot(input.screenshot) : null;
+  const card = { ...input, screenshot: null, screenshotUrl };
+  // One waiting card per person per project: the newest replaces the rest
+  await fetch(
+    rest(`/open_wall_pending?email=eq.${encodeURIComponent(input.email!)}&card->>projectName=eq.${encodeURIComponent(input.projectName)}`),
+    { method: 'DELETE', headers: svc() },
+  );
+  const res = await fetch(rest('/open_wall_pending?select=token'), {
+    method: 'POST',
+    headers: { ...svc(), Prefer: 'return=representation' },
+    body: JSON.stringify({ email: input.email, card }),
+  });
+  if (!res.ok) throw new Error(`Could not hold the card (${res.status})`);
+  const token = ((await res.json()) as { token: string }[])[0]?.token;
+  const link = `${Deno.env.get('SUPABASE_URL')}/functions/v1/commons-bridge?confirm=${token}`;
+  await sendMail(
+    input.email!,
+    `Put "${input.projectName}" on the open wall?`,
+    `<p>Someone, most likely you through your AI tool, asked to share <strong>${esc(input.projectName)}</strong>${input.builderName ? ` by ${esc(input.builderName)}` : ''} on the open wall: the public wall of things people have built for their neighborhoods with their own tools.</p>
+${input.oneLiner ? `<p>The card will say: "${esc(input.oneLiner)}"</p>` : ''}
+${input.contactValue ? `<p>It will show this way to reach you: ${esc(input.contactLabel ?? 'Contact')}: ${esc(input.contactValue)}</p>` : '<p>It will not show a way to reach you. Your email address is never shown.</p>'}
+<p><a href="${link}"><strong>Yes, put it on the wall</strong></a></p>
+<p>If this wasn't you, do nothing and nothing is shared. The link works for ${PENDING_DAYS} days.</p>`,
+  );
+}
+
+async function confirmOpenCard(token: string): Promise<Response> {
+  const wall = wallUrl(OPEN_WALL);
+  const gone = () => new Response('That link has already been used or has lapsed. Share the build again from your AI tool to get a new one.', { status: 410, headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (!/^[0-9a-f-]{36}$/i.test(token)) return gone();
+  // Taking the row is the confirmation: a second click finds nothing
+  const res = await fetch(rest(`/open_wall_pending?token=eq.${token}&select=email,card,created_at`), {
+    method: 'DELETE',
+    headers: { ...svc(), Prefer: 'return=representation' },
+  });
+  const row = res.ok ? ((await res.json()) as { email: string; card: ShareInput; created_at: string }[])[0] : undefined;
+  if (!row) return gone();
+  if (Date.now() - new Date(row.created_at).getTime() > PENDING_DAYS * 86400_000) return gone();
+  const ev = await eventRow(OPEN_WALL);
+  if (!ev) return gone();
+  await shareToWall({ code: ev.code, name: ev.name }, { ...row.card, eventCode: ev.code, email: row.email, screenshot: null });
+  return new Response(null, { status: 302, headers: { ...CORS, Location: wall } });
 }
 
 // ── Civic data + seeds ───────────────────────────────────────────────
@@ -485,9 +698,17 @@ ${missing.length ? `<p>To fill in the card, send the same subject line again wit
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const url = new URL(req.url);
+  const confirm = url.searchParams.get('confirm');
+  if (req.method === 'GET' && confirm) {
+    try {
+      return await confirmOpenCard(confirm);
+    } catch (err) {
+      return json({ error: err instanceof Error ? err.message : 'confirm failed' }, 500);
+    }
+  }
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const url = new URL(req.url);
   if (url.searchParams.get('inbound') === 'resend') {
     try {
       return await handleInbound(req);
@@ -522,6 +743,56 @@ Deno.serve(async (req: Request) => {
       if (!slug) return json({ error: 'share_slug is required' }, 400);
       const seed = await getSeed(slug);
       return seed ? json({ seed }) : json({ error: 'No shared prompt with that slug' }, 404);
+    }
+
+    if (action === 'room') {
+      const key = cap(body.key, 40);
+      if (!key) return json({ error: 'key is required' }, 400);
+      const room = await describeRoom(key);
+      return room ? json(room) : json({ error: 'No build day or studio goes by that key.' }, 404);
+    }
+
+    if (action === 'studio_item') {
+      const key = cap(body.key, 40);
+      const id = cap(body.id, 40);
+      if (!key || !id || !/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'key and id are required' }, 400);
+      const r = await resolveRoom(key);
+      const item = r?.studio ? (await libraryItems(r.studio, r.fullLibrary, id))[0] : undefined;
+      return item ? json({ item, studio: r!.studio }) : json({ error: 'No item with that id on a shelf this key opens.' }, 404);
+    }
+
+    // The open wall: no room key, so the builder's own inbox is the key
+    if (action === 'share' && (!cap(body.event_code, 24) || cap(body.event_code, 24)!.toUpperCase() === OPEN_WALL)) {
+      const projectName = cap(body.project_name, 120);
+      if (!projectName) return json({ error: 'project_name is required' }, 400);
+      const email = cleanEmail(body.email);
+      if (!email) return json({ error: 'The open wall needs the builder\'s email: a link sent there is what puts the card up. It is never shown.' }, 400);
+      if (!Deno.env.get('RESEND_API_KEY')) return json({ error: 'The open wall cannot send confirmation mail right now.' }, 503);
+      // A confirmation is mail to an address we were only told about: keep
+      // this from becoming a way to fill a stranger's inbox
+      const since = new Date(Date.now() - 86400_000).toISOString();
+      const waiting = await fetch(
+        rest(`/open_wall_pending?select=token&email=eq.${encodeURIComponent(email)}&created_at=gte.${encodeURIComponent(since)}`),
+        { headers: svc() },
+      ).then(r => (r.ok ? r.json() : [])) as unknown[];
+      if (waiting.length >= OPEN_MAILS_PER_DAY) {
+        return json({ error: 'A confirmation link is already waiting in that inbox. Open it, or try again tomorrow.' }, 429);
+      }
+      const screenshot = decodeDataUrl(body.screenshot);
+      if (screenshot === 'bad') return json({ error: 'screenshot must be a png/jpeg/webp/gif data URL under 4MB' }, 400);
+      await parkOpenCard({
+        eventCode: OPEN_WALL,
+        projectName,
+        builderName: cap(body.builder_name, 120),
+        oneLiner: cap(body.one_liner, 200),
+        demoUrl: cleanUrl(body.demo_url),
+        screenshot,
+        contactLabel: cap(body.contact_label, 40),
+        contactValue: cap(body.contact_value, 200),
+        email,
+        via: 'mcp',
+      });
+      return json({ ok: true, pending: true, event: { code: OPEN_WALL, name: 'The open wall' }, wall_url: wallUrl(OPEN_WALL) });
     }
 
     if (action === 'wall' || action === 'share') {
