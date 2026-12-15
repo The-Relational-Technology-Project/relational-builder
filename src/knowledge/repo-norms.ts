@@ -90,6 +90,17 @@ All opt-in, each one separately:
 - **The network feed.** On GitHub, the \`relational-tech\` topic lists the repo on updates.relationaltechproject.org, read from \`.reltech.yml\`.
 - **A wall.** A card on a build day's wall, a studio's shelf, or the open wall, through the Relational Tech MCP server's \`share-build\` and \`offer-to-studio\`. A card carries a way to reach the builder only if they offer one.
 - **The commons.** If another neighborhood could learn from it, \`suggest-contribution\` shapes it for the steward queue.
+- **Reachable by other builders.** A \`connect:\` block in \`.reltech.yml\` is the one thing that lists a person as someone to contact. Without it the network only ever links to the repo. With it, the project's entry on updates.relationaltechproject.org says so, and \`find-builders\` gives the contact to a builder who asks who else is doing this:
+
+\`\`\`yaml
+connect:
+  reach: "you@example.org"   # an email or a link. It will be public.
+  name: "A first name or a group"
+  about: "What you are glad to hear about, in a sentence"
+  open_to: ["questions", "remixes", "visits"]
+\`\`\`
+
+  Ask the builder before writing it, and read the \`reach\` back to them: the file is public, so the address is too. Nothing is sent to them by the network and nothing relays messages; people write directly. Deleting the block takes the listing down at the next scan (twice a day).
 
 ## 6. \`.mcp.json\`, so the next tool starts from the same ground
 

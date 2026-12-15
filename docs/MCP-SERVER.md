@@ -182,16 +182,30 @@ open wall, then the commons), and take no for an answer. The server cannot
 push; this sentence in the builder's own AI is the only nudge there is, so
 it is kept to one.
 
+## Finding each other: `connect:` and `find-builders`
+
+The opt-in to be reachable lives in the builder's own repo: a `connect:`
+block in `.reltech.yml` (manifest spec v3, in the watcher repo) with a
+`reach` (an email or a link), and optionally a name, what they are glad to
+hear about, and what they are open to. The network watcher reads it on
+each scan, shows it on the projects page, and publishes the whole
+directory as `updates.relationaltechproject.org/projects.json`, where it
+also carries a manifest's `place:` point. The server's `find-builders`
+reads that file: people who asked to be reachable come first with their
+contact, everyone else is a link to a public repo and nothing more, and
+open wall cards that carry a contact are listed beside them.
+
+No profiles, no relayed messages, no double opt-in mail: the builder
+published the contact themselves, for this purpose, and deleting the
+block takes it down at the next scan. `REPO_NORMS_MD` teaches the block
+to a builder's AI and tells it to read the `reach` back before writing.
+
 ## Not built yet
 
-- **Introductions.** A tool that asks "who else is building this, or near
-  here" and a double opt-in email between two builders. The open wall's
-  confirmed addresses are the ground for it. Worth asking two or three
-  builders with their own setups whether they want this through their AI
-  before building it.
-- **Opt-in in the repo.** A `connect:` block in `.reltech.yml`, beside
-  `place:`, as the consent record for being findable. It needs the network
-  watcher (a separate repo) to index it before it means anything.
+- **The Builder writing `connect:`.** The block exists (below) and a
+  builder's own AI writes it from the repo norms, but the Builder has no
+  dialog for it yet, so projects made here are not reachable unless
+  someone adds the block by hand.
 - **Promoting a build day to a studio** (above).
 
 ## The build day inbox (email → wall)
