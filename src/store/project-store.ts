@@ -24,6 +24,7 @@ export const MAX_CHECKPOINTS = 40;
 import type { ProfileData } from '@/project/builder-profile';
 import type { SharedCloudConnection } from '@/cloud/shared-connection';
 import type { ProjectPlace } from '@/project/place';
+import type { ProjectConnect } from '@/project/connect';
 
 export interface ProjectLineage {
   /** Where the starting point came from — 'repo-import' means the builder's
@@ -52,6 +53,10 @@ export interface ProjectLineage {
    *  in the Place dialog, never inferred. Rides here because lineage already
    *  persists locally, to the cloud, and into .reltech.yml (see project/place) */
   place?: ProjectPlace;
+  /** How other builders may reach this one, when they chose to be reachable.
+   *  Becomes the connect: block in .reltech.yml; a remix never inherits it
+   *  (see project/connect) */
+  connect?: ProjectConnect;
   /** The builder passed on "Where will this serve?" at the start of this
    *  project. The invitation stays away; the project menu still offers it. */
   placeSkipped?: boolean;

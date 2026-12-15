@@ -177,6 +177,11 @@ Chat/Builder Panel  |  Preview Sandbox (iframe)  |  RTP Knowledge Base Panel
   the builder opts in, a `place:` block in `.reltech.yml` plus `place.json`
   in the repo and beside the published site, for a public map of
   place-based software; see `docs/PLACE-AS-PLATFORM.md`
+- `src/project/connect.ts` — being reachable by other builders: the
+  `connect:` block in `.reltech.yml` (`lineage.connect`, set in the project
+  menu's `ConnectDialog`, never defaulted, never inherited by a remix). The
+  watcher lists it and the MCP server's `find-builders` reads it; the
+  validation mirrors the watcher's `parse_connect`
 - `src/components/` — React components (UI lives here)
 - `src/components/Chat/` — Chat interface (panel, messages, input, code blocks)
 - `src/components/ui/` — shadcn/ui primitives (don't edit directly)

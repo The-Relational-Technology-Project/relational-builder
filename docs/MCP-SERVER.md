@@ -210,12 +210,13 @@ published the contact themselves, for this purpose, and deleting the
 block takes it down at the next scan. `REPO_NORMS_MD` teaches the block
 to a builder's AI and tells it to read the `reach` back before writing.
 
-## Not built yet
-
-- **The Builder writing `connect:`.** The block exists (below) and a
-  builder's own AI writes it from the repo norms, but the Builder has no
-  dialog for it yet, so projects made here are not reachable unless
-  someone adds the block by hand.
+In the Builder the same block is written by a dialog: the project menu's
+**Be reachable by other builders** (`ConnectDialog`, `src/project/connect.ts`).
+It is kept on `lineage.connect`, reaches the repo through `generateManifest`
+(or is written into the repo's own `.reltech.yml` when it brought one), is
+never filled in from the account, and is dropped by `remix_project()` so a
+copy never carries the original builder's contact. Its rules mirror the
+watcher's `parse_connect`; change one and change the other.
 
 ## The build day inbox (email → wall)
 

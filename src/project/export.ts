@@ -5,6 +5,7 @@ import { buildEnvJs, type PublicEnvVar } from './env-module';
 import { isBinaryFilePath } from './app-icon';
 import { effectiveRuntime, runtimeManifestLines, type ProjectRuntime } from '@/human-scale/runtime';
 import { placeFileContent, placeManifestLines } from './place';
+import { connectManifestLines } from './connect';
 import { MCP_CONFIG_PATH, MCP_README_LINES, hasMcpConfig, mcpConfigContent } from './mcp-config';
 
 const yamlEscape = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -93,6 +94,10 @@ export function generateManifest(
   // Where the software lives and the area it serves — only when the builder
   // opted into the public map (project/place)
   lines.push(...placeManifestLines(lineage?.place));
+
+  // Other builders may write to this one — only when they said so
+  // (project/connect)
+  lines.push(...connectManifestLines(lineage?.connect));
 
   lines.push(
     'tags:',

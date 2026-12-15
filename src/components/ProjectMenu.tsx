@@ -9,6 +9,7 @@ import {
   Pencil,
   MapPin,
   Shuffle,
+  Handshake,
 } from 'lucide-react';
 import {
   Dialog,
@@ -26,6 +27,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlaceDialog } from './PlaceDialog';
+import { ConnectDialog } from './ConnectDialog';
+import { connectSummary } from '@/project/connect';
 import { RemixProjectDialog } from './RemixProjectDialog';
 import { placeSummary } from '@/project/place';
 import { useCloudStore } from '@/store/cloud-store';
@@ -83,6 +86,8 @@ export function ProjectMenu() {
   const [remixOpen, setRemixOpen] = useState(false);
   const isOwner = useCloudStore(s => s.isOwner);
   const place = useProjectStore(s => s.lineage?.place);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const connect = useProjectStore(s => s.lineage?.connect);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -223,6 +228,15 @@ export function ProjectMenu() {
               </span>
             </DropdownMenuItem>
           )}
+          {hasProject && (
+            <DropdownMenuItem onClick={() => setConnectOpen(true)} className="gap-2 text-xs items-start">
+              <Handshake className="size-3.5 text-muted-foreground mt-0.5" />
+              <span className="min-w-0">
+                <span className="block">{connect ? 'Reachable by other builders' : 'Be reachable by other builders'}</span>
+                {connect && <span className="block truncate text-[11px] text-muted-foreground">{connectSummary(connect)}</span>}
+              </span>
+            </DropdownMenuItem>
+          )}
           {/* A project you can open is a project you can take a copy of.
               For someone invited, this is the handover: their own project,
               and the owner hears about it. */}
@@ -239,6 +253,7 @@ export function ProjectMenu() {
       </DropdownMenu>
 
       <PlaceDialog open={placeOpen} onOpenChange={setPlaceOpen} />
+      <ConnectDialog open={connectOpen} onOpenChange={setConnectOpen} />
       {remixOpen && <RemixProjectDialog open={remixOpen} onOpenChange={setRemixOpen} />}
 
       <Dialog open={open} onOpenChange={handleOpen}>
