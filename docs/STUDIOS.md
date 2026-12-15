@@ -38,7 +38,11 @@ function (`studio_access_set`, `studio_admin_set`).
   `title`, `summary`, `body` (markdown), `url`, `attribution`, `tags`,
   `visibility (studio | shared)`, `commons_submitted_at`, `sort_order`
 
-Studio identity (label, color) stays in the KB project's `studios` table, as before.
+Studio identity (label, color) comes from three places, first match wins field by field: the KB project's
+`studios` table, `BUILTIN_STUDIOS` in `src/knowledge/studio-context.ts`, and, for a studio grown from a
+build day, the identity columns on its `studio_settings` row (`label`, `description`, `tagline`, `color`,
+`appended_principles`, `location`, `origin_event_code`). See "Growing a build day into a studio" in
+`docs/MCP-SERVER.md`.
 
 ## Rollout
 

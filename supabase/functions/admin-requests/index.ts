@@ -62,6 +62,10 @@
  *                                          → { event_code: {...} }
  *   { action: "event_code_list" }          → { event_codes: [...] } (each
  *                                            with admins: string[])
+ *   { action: "event_promote_to_studio", code, slug, label, access? }
+ *     — grow a build day into a studio: admins become Studio Admins,
+ *       joiners become members, the shelf seeds the studio's, the code
+ *       points at it. → { studio: { studio_slug, admins, members, ... } }
  *   { action: "event_admin_set", code, email, remove? }
  *     — name (or drop) an Event Admin: someone who runs the room from the
  *       Event Admin page without a steward present
@@ -523,6 +527,26 @@ Deno.serve(async (req: Request) => {
       });
       if (!res.ok) return json({ error: 'Could not update the event code' }, 500);
       return json({ ok: true });
+    }
+
+    // --- A build day grows into a studio (promote_event_to_studio) ---
+    if (action === 'event_promote_to_studio') {
+      const res = await fetch(rest('/rpc/promote_event_to_studio'), {
+        method: 'POST',
+        headers: svc(),
+        body: JSON.stringify({
+          p_code: String(body.code ?? ''),
+          p_slug: String(body.slug ?? ''),
+          p_label: String(body.label ?? ''),
+          p_access: body.access === 'gated' ? 'gated' : 'open',
+          p_description: typeof body.description === 'string' ? body.description : null,
+          p_by: callerEmail,
+        }),
+      });
+      if (!res.ok) return json({ error: 'Could not make the studio' }, 500);
+      const out = await res.json();
+      if (!out?.ok) return json({ error: out?.error ?? 'Could not make the studio' }, 400);
+      return json({ studio: out });
     }
 
     if (action === 'event_code_list') {

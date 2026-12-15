@@ -1,4 +1,5 @@
 import { supabase } from './supabase-client';
+import { builderClient } from '@/cloud/builder-client';
 
 /**
  * Studio-aware building — the seam between the Builder and the (soon
@@ -439,6 +440,40 @@ export async function listStudios(): Promise<StudioContext[]> {
     .filter(s => s.slug && PUBLIC_STUDIO_SLUGS.includes(s.slug));
 }
 
+/**
+ * Studios that grew out of a build day (promote_event_to_studio). Their
+ * identity lives on the Builder backend's settings row, because neither the
+ * KB table nor the builtins can be written when a steward promotes one.
+ */
+const GROWN_COLUMNS = 'studio_slug,label,description,tagline,color,appended_principles';
+
+function grownToContext(row: Record<string, unknown>): StudioContext {
+  return toContext({ ...row, slug: row.studio_slug });
+}
+
+async function listGrownStudios(): Promise<StudioContext[]> {
+  if (!builderClient) return [];
+  const { data, error } = await builderClient
+    .from('studio_settings')
+    .select(GROWN_COLUMNS)
+    .not('label', 'is', null)
+    .order('studio_slug', { ascending: true });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map(grownToContext).filter(s => s.slug);
+}
+
+async function fetchGrownStudio(slug: string): Promise<StudioContext | null> {
+  if (!builderClient) return null;
+  const { data, error } = await builderClient
+    .from('studio_settings')
+    .select(GROWN_COLUMNS)
+    .eq('studio_slug', slug)
+    .not('label', 'is', null)
+    .maybeSingle();
+  if (error || !data) return null;
+  return grownToContext(data as Record<string, unknown>);
+}
+
 /** Every studio in the network, unlisted ones included — steward tooling only */
 export async function listAllStudios(): Promise<StudioContext[]> {
   const { data, error } = await supabase
@@ -449,7 +484,10 @@ export async function listAllStudios(): Promise<StudioContext[]> {
     ? []
     : (data as Record<string, unknown>[]).map(toContext).filter(s => s.slug).map(withBuiltin);
   const seen = new Set(fromDb.map(s => s.slug));
-  return [...fromDb, ...Object.values(BUILTIN_STUDIOS).filter(s => !seen.has(s.slug))];
+  const builtin = Object.values(BUILTIN_STUDIOS).filter(s => !seen.has(s.slug));
+  for (const s of builtin) seen.add(s.slug);
+  const grown = (await listGrownStudios()).filter(s => !seen.has(s.slug));
+  return [...fromDb, ...builtin, ...grown];
 }
 
 export async function fetchStudio(slug: string): Promise<StudioContext | null> {
@@ -460,7 +498,7 @@ export async function fetchStudio(slug: string): Promise<StudioContext | null> {
     .select('*')
     .eq('slug', clean)
     .maybeSingle();
-  if (error || !data) return BUILTIN_STUDIOS[clean] ?? null;
+  if (error || !data) return BUILTIN_STUDIOS[clean] ?? (await fetchGrownStudio(clean));
   return withBuiltin(toContext(data as Record<string, unknown>));
 }
 

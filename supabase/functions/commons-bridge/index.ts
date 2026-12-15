@@ -320,14 +320,14 @@ async function studioRef(slug: string, labelHint?: string | null): Promise<Studi
   if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)) return null;
   const q = encodeURIComponent(s);
   const [settings, member, item] = await Promise.all([
-    fetch(rest(`/studio_settings?select=access&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
+    fetch(rest(`/studio_settings?select=access,label&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
     fetch(rest(`/studio_memberships?select=studio_label&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
     fetch(rest(`/studio_library_items?select=id&studio_slug=eq.${q}&limit=1`), { headers: svc() }).then(r => (r.ok ? r.json() : [])),
-  ]) as [{ access: string }[], { studio_label: string }[], { id: string }[]];
+  ]) as [{ access: string; label: string | null }[], { studio_label: string }[], { id: string }[]];
   if (!settings[0] && !member[0] && !item[0] && !labelHint) return null;
   return {
     slug: s,
-    label: labelHint || member[0]?.studio_label || s,
+    label: labelHint || settings[0]?.label || member[0]?.studio_label || s,
     access: settings[0]?.access === 'gated' ? 'gated' : 'open',
   };
 }

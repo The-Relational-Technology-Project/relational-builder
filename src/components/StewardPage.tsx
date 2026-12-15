@@ -39,6 +39,8 @@ import {
   adminSetEventCodeArchived,
   adminSetEventCodeDate,
   adminSetEventCodeLocation,
+  adminPromoteEventToStudio,
+  studioSlugFrom,
   adminSetEventAdmin,
   adminReferralStats,
   eventInviteLink,
@@ -52,7 +54,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Check, X, Loader2, ChevronDown, ChevronRight, ShieldCheck, KeyRound, Lock, LockOpen, Ticket, Copy, Printer, Trophy, Presentation, Archive, ArchiveRestore, CalendarDays, UserPlus, MapPin } from 'lucide-react';
+import { Check, X, Loader2, ChevronDown, ChevronRight, ShieldCheck, KeyRound, Lock, LockOpen, Ticket, Copy, Printer, Trophy, Presentation, Archive, ArchiveRestore, CalendarDays, UserPlus, MapPin, Sprout } from 'lucide-react';
 import { locationFromPlace } from '@/knowledge/geo';
 import { planOfModel } from '@/cloud/community-plans';
 
@@ -845,6 +847,8 @@ function EventsTab() {
   // Which code's place is being edited inline — where the event is, so its
   // wall reads as Nearby there in the gallery
   const [placeEdit, setPlaceEdit] = useState<{ code: string; value: string } | null>(null);
+  const [grow, setGrow] = useState<{ code: string; label: string; slug: string; access: 'open' | 'gated' } | null>(null);
+  const [grown, setGrown] = useState<string | null>(null);
   // Which code is getting a new Event Admin, and the address being typed
   const [adminEdit, setAdminEdit] = useState<{ code: string; value: string } | null>(null);
   // The studio the event lives in ('' = none): joiners become members on
@@ -944,6 +948,29 @@ function EventsTab() {
       setDateEdit(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That change did not save');
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function growIntoStudio() {
+    if (!grow) return;
+    setBusyKey(`grow-${grow.code}`);
+    setError(null);
+    try {
+      const made = await adminPromoteEventToStudio(grow);
+      const waiting = made.admins_without_account;
+      setGrown(
+        `${made.studio_label} is a studio now: ${made.admins} admin${made.admins === 1 ? '' : 's'}, ` +
+          `${made.members} member${made.members === 1 ? '' : 's'}, ${made.shelf_items} shelf item${made.shelf_items === 1 ? '' : 's'}.` +
+          (waiting.length
+            ? ` ${waiting.join(', ')} ${waiting.length === 1 ? 'has' : 'have'} no Builder account yet; add them under Studio access once they sign in.`
+            : ''),
+      );
+      setGrow(null);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not make the studio');
     } finally {
       setBusyKey(null);
     }
@@ -1091,6 +1118,11 @@ function EventsTab() {
           </div>
         </div>
 
+        {grown && (
+          <p className="text-xs text-foreground rounded-md border px-3 py-2" role="status">
+            {grown}
+          </p>
+        )}
         {working.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {codes.length === 0 ? 'No event codes yet.' : 'Every event code is archived.'}
@@ -1231,6 +1263,19 @@ function EventsTab() {
                       'turn on'
                     )}
                   </button>
+                  {!c.studio_slug && (
+                    <button
+                      onClick={() =>
+                        setGrow({ code: c.code, label: c.name, slug: studioSlugFrom(c.name), access: 'open' })
+                      }
+                      disabled={busyKey !== null}
+                      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                      title="Grow this build day into a studio: its admins, joiners, and shelf come along; the wall and the code stay"
+                    >
+                      <Sprout className="size-3" />
+                      make a studio
+                    </button>
+                  )}
                   <button
                     onClick={() => void setArchived(c, true)}
                     disabled={busyKey !== null}
@@ -1241,6 +1286,52 @@ function EventsTab() {
                     archive
                   </button>
                 </div>
+                {grow?.code === c.code && (
+                  <div className="basis-full rounded-md border border-dashed px-3 py-2 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      The event's admins become Studio Admins, everyone who joined becomes a member, and the
+                      shelf is copied in. The wall and the code stay as they are. A studio can't be turned
+                      back into a build day from here.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        value={grow.label}
+                        onChange={e => setGrow({ ...grow, label: e.target.value })}
+                        placeholder="Studio name"
+                        aria-label="Studio name"
+                        className="h-7 w-56 text-xs"
+                      />
+                      <Input
+                        value={grow.slug}
+                        onChange={e => setGrow({ ...grow, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                        placeholder="studio-address"
+                        aria-label="Studio address"
+                        className="h-7 w-44 text-xs font-mono"
+                      />
+                      <select
+                        value={grow.access}
+                        onChange={e => setGrow({ ...grow, access: e.target.value === 'gated' ? 'gated' : 'open' })}
+                        aria-label="Studio door"
+                        className="h-7 rounded-md border bg-background px-2 text-xs"
+                      >
+                        <option value="open">Open door</option>
+                        <option value="gated">Gated (admins approve)</option>
+                      </select>
+                      <Button
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={() => void growIntoStudio()}
+                        disabled={busyKey !== null || !grow.label.trim() || grow.slug.length < 2}
+                      >
+                        {busyKey === `grow-${c.code}` ? <Loader2 className="size-3 mr-1 animate-spin" /> : <Sprout className="size-3 mr-1" />}
+                        Make the studio
+                      </Button>
+                      <button onClick={() => setGrow(null)} className="text-xs text-muted-foreground hover:text-foreground">
+                        cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {/* Event Admins: the hosts who run the room from the Event
                     admin page. Named by email so a steward can set them up
                     before they have an account. */}

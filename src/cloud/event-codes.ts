@@ -112,6 +112,42 @@ export async function adminSetEventCodeLocation(code: string, location: GeoLocat
 }
 
 /** Name (or drop) an Event Admin — the host who runs the room without a steward */
+export interface PromotedStudio {
+  studio_slug: string;
+  studio_label: string;
+  admins: number;
+  members: number;
+  shelf_items: number;
+  /** Event Admins who have no Builder account yet, so could not be seated */
+  admins_without_account: string[];
+}
+
+/** A studio address made from a name: lowercase, dashes, 40 characters */
+export function studioSlugFrom(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+}
+
+/**
+ * Grow a build day into a studio: its admins become Studio Admins, everyone
+ * who joined becomes a member, its shelf seeds the studio's, and the code
+ * points at the studio from here on. The wall stays with the code.
+ */
+export async function adminPromoteEventToStudio(input: {
+  code: string;
+  slug: string;
+  label: string;
+  access: 'open' | 'gated';
+}): Promise<PromotedStudio> {
+  const res = await adminCall({ action: 'event_promote_to_studio', ...input });
+  return res.studio as PromotedStudio;
+}
+
 export async function adminSetEventAdmin(code: string, email: string, remove = false): Promise<void> {
   await adminCall({ action: 'event_admin_set', code, email, ...(remove ? { remove: true } : {}) });
 }

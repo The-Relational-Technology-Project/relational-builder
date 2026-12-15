@@ -87,10 +87,20 @@ This works because an event already carries what a studio carries: a wall
 (`/gallery?shelf=event:CODE`), and optionally the studio it belongs to
 (`event_codes.studio_slug`). So every build day is a mini studio from the
 moment its code exists, and a place that wants to keep going already has
-its seeded wall and shelf. What "becoming a studio" still takes is a row
-in the KB project's `studios` table, a `studio_settings` row, the event's
-admins made Studio Admins, and `studio_slug` set on the code. Nothing has
-to move. That promotion is a steward's act and is not built yet.
+its seeded wall and shelf.
+
+**Growing a build day into a studio** is one steward act: Steward, Events,
+"make a studio" on the event's row. `promote_event_to_studio()` does it in
+one transaction: a `studio_settings` row carrying the studio's name and
+place, the event's admins seated as Studio Admins, everyone who joined
+seated as a member, the event shelf copied onto the studio shelf (tagged
+`from:CODE`), and `studio_slug` set on the code. The wall and the code stay
+where they are, so nothing has to move, and the studio gets its own MCP
+address (`/s/<slug>/mcp`) beside the event's. A grown studio's identity
+lives on the Builder backend, not in the KB project's `studios` table,
+because neither that table nor the builtins can be written at runtime
+(`listAllStudios` reads all three). There is no un-promote; composting a
+studio is still done by hand.
 
 **Who sees a studio's private shelf from outside the Builder.** Whoever
 holds a live event code that names the studio. That is the rule at the
@@ -206,7 +216,6 @@ to a builder's AI and tells it to read the `reach` back before writing.
   builder's own AI writes it from the repo norms, but the Builder has no
   dialog for it yet, so projects made here are not reachable unless
   someone adds the block by hand.
-- **Promoting a build day to a studio** (above).
 
 ## The build day inbox (email → wall)
 
