@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T07:01:34.064Z",
+  "generated_at": "2026-12-15T22:38:55.683Z",
   "documents": [
     {
       "slug": "builder-principles",
@@ -10,6 +10,11 @@
       "slug": "builder-practice",
       "path": "/knowledge/builder-practice.md",
       "title": "How Relational Builder builds"
+    },
+    {
+      "slug": "builder-repo-norms",
+      "path": "/knowledge/builder-repo-norms.md",
+      "title": "Repo norms for relational tech"
     },
     {
       "slug": "builder-frames",

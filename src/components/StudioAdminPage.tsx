@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { RoomMcpAddress } from '@/components/RoomMcpAddress';
 import { locationFromPlace, type GeoLocation, type GeoPrecision } from '@/knowledge/geo';
 import { useStudioStore, adminMemberships } from '@/store/studio-store';
 import {
@@ -100,6 +101,15 @@ export function StudioAdminPage() {
             <Badge variant="outline" className="ml-auto">{current?.studio_label}</Badge>
           )}
         </div>
+
+        {current && (
+          <RoomMcpAddress roomKey={current.studio_slug}>
+            This address shows only what {current.studio_label} has shared beyond its members. To
+            bring builders with their own tools all the way in (the private shelf, the principles,
+            and offers that land in your "Offered by members" list), hand out a build day's
+            address instead: it is on that event's admin page, and it works while its key is on.
+          </RoomMcpAddress>
+        )}
 
         {current && (
           <Tabs defaultValue="members">

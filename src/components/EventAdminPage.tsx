@@ -9,6 +9,7 @@ import {
   type EventParticipant,
 } from '@/cloud/event-admin';
 import { eventInviteLink } from '@/cloud/event-codes';
+import { RoomMcpAddress } from '@/components/RoomMcpAddress';
 import { eventShowLink, fetchEventShow } from '@/cloud/event-join';
 import { removeFromShowcase, addOutsideBuild, isOutsideBuild, type ShowcaseEntry } from '@/cloud/event-showcase';
 import { shrinkScreenshot } from '@/project/share-live';
@@ -264,6 +265,13 @@ function EventConsole({
         <p className="text-xs text-muted-foreground">
           The presentation link opens without a sign-in, so it can go to whoever runs the projector.
         </p>
+        <RoomMcpAddress roomKey={event.code}>
+          They add this address to Claude Code, Cursor, or any MCP tool (no sign-in), and their AI
+          arrives in this room: it sees the wall and the shelf{event.studio_label ? `, builds by ${event.studio_label}'s principles and library` : ''},
+          and pins what they make to the same wall{event.studio_label ? ', or offers it to the studio for an admin to approve' : ''}.
+          {event.studio_label ? ` While the key is on, this address opens ${event.studio_label}'s private shelf, the same as joining with the code.` : ''}
+          {' '}After the day it still reads the wall; it stops taking new builds.
+        </RoomMcpAddress>
       </section>
 
       {/* The room */}

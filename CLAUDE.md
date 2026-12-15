@@ -158,8 +158,12 @@ Chat/Builder Panel  |  Preview Sandbox (iframe)  |  RTP Knowledge Base Panel
   code opens its studio's private shelf to outside tools, a slug alone only
   what was shared. The open wall (event code `OPEN`, kept inactive by a
   check constraint) takes builds that belong to no event, confirmed by
-  email. `src/project/mcp-config.ts` puts a `.mcp.json` naming the server
-  in source zips and newly connected repos
+  email. Outside offers to a studio's shelf land `pending` in the Studio
+  Admin's list like members' own. `src/project/mcp-config.ts` puts a
+  `.mcp.json` naming the server in source zips and newly connected repos,
+  and gives each room its MCP address (shown on the Event Admin and Studio
+  Admin pages). `repo-norms.ts` is what a repo carries, exported for the
+  server's `get-repo-norms`
 - `src/knowledge/geo.ts` — places for the commons: the location shape every
   gallery item can carry (`metadata.location` on commons rows, a `location`
   column on studio items and event codes), distance math, and the browser

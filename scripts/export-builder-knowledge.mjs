@@ -27,6 +27,7 @@ const bundled = await build({
       "export { formatPrinciplesForPrompt } from './src/knowledge/rtp-principles';",
       "export { FRAMES } from './src/knowledge/frames';",
       "export { BUILDER_PRACTICE_MD } from './src/knowledge/builder-practice';",
+      "export { REPO_NORMS_MD } from './src/knowledge/repo-norms';",
     ].join('\n'),
     resolveDir: root,
     loader: 'ts',
@@ -38,7 +39,7 @@ const bundled = await build({
   logLevel: 'silent',
 });
 const code = bundled.outputFiles[0].text;
-const { formatPrinciplesForPrompt, FRAMES, BUILDER_PRACTICE_MD } = await import(
+const { formatPrinciplesForPrompt, FRAMES, BUILDER_PRACTICE_MD, REPO_NORMS_MD } = await import(
   `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
 );
 
@@ -63,12 +64,14 @@ const frames =
   '\n';
 
 const practice = stamp + BUILDER_PRACTICE_MD;
+const repoNorms = stamp + REPO_NORMS_MD;
 
 const index = {
   generated_at: new Date().toISOString(),
   documents: [
     { slug: 'builder-principles', path: '/knowledge/builder-principles.md', title: 'Relational Technology Principles, as Relational Builder carries them' },
     { slug: 'builder-practice', path: '/knowledge/builder-practice.md', title: 'How Relational Builder builds' },
+    { slug: 'builder-repo-norms', path: '/knowledge/builder-repo-norms.md', title: 'Repo norms for relational tech' },
     { slug: 'builder-frames', path: '/knowledge/builder-frames.md', title: 'Domain frames', frames: frameList.map(f => ({ slug: f.slug, label: f.label })) },
   ],
 };
@@ -76,5 +79,6 @@ const index = {
 writeFileSync(join(outDir, 'builder-principles.md'), principles);
 writeFileSync(join(outDir, 'builder-frames.md'), frames);
 writeFileSync(join(outDir, 'builder-practice.md'), practice);
+writeFileSync(join(outDir, 'builder-repo-norms.md'), repoNorms);
 writeFileSync(join(outDir, 'index.json'), JSON.stringify(index, null, 2) + '\n');
 console.log(`knowledge: wrote ${index.documents.length} documents to public/knowledge/`);

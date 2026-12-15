@@ -50,3 +50,13 @@ export const MCP_README_LINES = [
   'civic data, and a wall to share what you make. No key, no signup. Your',
   'tool will ask before it connects; delete the file if you would rather not.',
 ];
+
+/**
+ * A room's own address on the server: the same server, already standing
+ * inside one build day (its event code) or studio (its slug). A host hands
+ * this out beside the join link, so builders with their own tools arrive in
+ * the same room as everyone else (docs/MCP-SERVER.md, "Rooms").
+ */
+export function roomMcpUrl(key: string): string {
+  return RT_MCP_URL.replace(/\/mcp$/, `/s/${encodeURIComponent(key)}/mcp`);
+}

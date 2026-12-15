@@ -26,6 +26,12 @@
  *   { action: "room", key }
  *     → { room, wall_url, gallery_url, wall, shelf, library }
  *     A key is an event code or a studio slug. See "Rooms" below.
+ *   { action: "offer", key, kind, title, summary?, body?, url?,
+ *     builder_name?, contact?, remix_of?, offer_to_commons? }
+ *     → { ok, studio, item: { id } }
+ *     Offers something to a studio's shelf. It lands `pending`, exactly
+ *     like a member's offer in the Builder, and a Studio Admin decides.
+ *     Needs a key that opens the studio's shelf (see "Rooms").
  *   { action: "studio_item", key, id }
  *     → { item }   (one library item in full, same access rule as `room`)
  *   { action: "civic_endpoints", city? }
@@ -385,6 +391,9 @@ async function describeRoom(key: string): Promise<Record<string, unknown> | null
       // only a live one, or the open wall, takes new cards
       live,
       takes_cards: live || open,
+      // Whoever can read the studio's whole shelf can offer to it; a
+      // Studio Admin still decides what joins
+      takes_offers: Boolean(studio) && r.fullLibrary,
       event_date: ev?.event_date ?? null,
       place: ev?.location?.label ?? null,
       studio: studio ? { slug: studio.slug, label: studio.label, access: studio.access } : null,
@@ -403,6 +412,61 @@ async function describeRoom(key: string): Promise<Record<string, unknown> | null
         }
       : null,
   };
+}
+
+// ── Offers to a studio's shelf ───────────────────────────────────────
+//
+// The same on-ramp as the Builder's "Share it to the studio's gallery":
+// a pending, studio-private row that waits in the Studio Admin's "Offered
+// by members" list. Nothing reaches a shelf, a prompt, or another builder
+// until an admin approves it. There is no account behind an outside
+// offer, so created_by is null and the attribution says who and how.
+
+const OFFER_KINDS = ['example', 'story', 'prompt', 'tool', 'recipe'];
+
+interface OfferInput {
+  kind: string; title: string; summary: string | null; body: string | null; url: string | null;
+  builderName: string | null; contact: string | null; remixOf: string | null; offerToCommons: boolean;
+}
+
+async function offerToStudio(studio: StudioRef, o: OfferInput): Promise<{ id: string }> {
+  const slug = encodeURIComponent(studio.slug);
+  let remixOf: string | null = null;
+  if (o.remixOf && /^[0-9a-f-]{36}$/i.test(o.remixOf)) {
+    const hit = await fetch(rest(`/studio_library_items?select=id&studio_slug=eq.${slug}&id=eq.${o.remixOf}&limit=1`), { headers: svc() })
+      .then(r => (r.ok ? r.json() : [])) as { id: string }[];
+    remixOf = hit[0]?.id ?? null;
+  }
+  // Offering the same thing again replaces the waiting offer
+  await fetch(
+    rest(`/studio_library_items?studio_slug=eq.${slug}&status=eq.pending&created_by=is.null&title=eq.${encodeURIComponent(o.title)}`),
+    { method: 'DELETE', headers: svc() },
+  );
+  const who = [o.builderName, o.contact ? `(${o.contact})` : null].filter(Boolean).join(' ');
+  const res = await fetch(rest('/studio_library_items?select=id'), {
+    method: 'POST',
+    headers: { ...svc(), Prefer: 'return=representation' },
+    body: JSON.stringify({
+      studio_slug: studio.slug,
+      kind: o.kind,
+      title: o.title,
+      summary: o.summary,
+      body: o.body,
+      url: o.url,
+      attribution: `${who || 'A builder'}, offered from their own tools`,
+      tags: ['via:mcp'],
+      visibility: 'studio',
+      status: 'pending',
+      created_by: null,
+      remix_of: remixOf,
+      offer_to_commons: o.offerToCommons,
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Could not file the offer (${res.status}) ${detail.slice(0, 200)}`);
+  }
+  return { id: ((await res.json()) as { id: string }[])[0]?.id ?? '' };
 }
 
 // ── The open wall ────────────────────────────────────────────────────
@@ -750,6 +814,30 @@ Deno.serve(async (req: Request) => {
       if (!key) return json({ error: 'key is required' }, 400);
       const room = await describeRoom(key);
       return room ? json(room) : json({ error: 'No build day or studio goes by that key.' }, 404);
+    }
+
+    if (action === 'offer') {
+      const key = cap(body.key, 40);
+      const title = cap(body.title, 160);
+      const kind = String(body.kind ?? '');
+      if (!key || !title) return json({ error: 'key and title are required' }, 400);
+      if (!OFFER_KINDS.includes(kind)) return json({ error: `kind must be one of: ${OFFER_KINDS.join(', ')}` }, 400);
+      const r = await resolveRoom(key);
+      if (!r) return json({ error: 'No build day or studio goes by that key.' }, 404);
+      if (!r.studio) return json({ error: 'This build day does not belong to a studio, so it has no shelf to offer to. Its wall is the place: share the build there.' }, 409);
+      if (!r.fullLibrary) return json({ error: `Offering to ${r.studio.label} needs a live build day code from the studio, or membership through Relational Builder.` }, 403);
+      const item = await offerToStudio(r.studio, {
+        kind,
+        title,
+        summary: cap(body.summary, 400),
+        body: cap(body.body, 20000),
+        url: cleanUrl(body.url),
+        builderName: cap(body.builder_name, 120),
+        contact: cap(body.contact, 200),
+        remixOf: cap(body.remix_of, 40),
+        offerToCommons: body.offer_to_commons === true,
+      });
+      return json({ ok: true, studio: r.studio, item });
     }
 
     if (action === 'studio_item') {

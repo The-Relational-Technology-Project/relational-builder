@@ -15,7 +15,7 @@ tool-by-tool reference.
 
 ### `/knowledge/*.md` — principles, practice, frames
 
-`scripts/export-builder-knowledge.mjs` renders three markdown documents from
+`scripts/export-builder-knowledge.mjs` renders four markdown documents from
 `src/knowledge/` into `public/knowledge/` (and `index.json`). It runs as
 `prebuild`, so every Vercel deploy regenerates them; `npm run knowledge`
 runs it by hand. The generated files are committed too, so the dev server
@@ -25,6 +25,7 @@ and the MCP server's fallback both have them.
 |---|---|
 | `builder-principles.md` | `formatPrinciplesForPrompt()` in `src/knowledge/rtp-principles.ts` — the exact block the Builder's system prompt opens with |
 | `builder-practice.md` | `BUILDER_PRACTICE_MD` in `src/knowledge/builder-practice.ts` — the Builder's working practices with no stack in them (core loop first, seed one neighbor, relational mechanics, easy for a neighbor, personality from the place, working with the person) |
+| `builder-repo-norms.md` | `REPO_NORMS_MD` in `src/knowledge/repo-norms.ts`: what a repo for a neighborhood tool carries (README, `.reltech.yml`, license, no personal data, opt-in ways to be found, `.mcp.json`). The Builder does all of it on export and connect; this is the same set for a builder's own AI to apply. `repo-norms.test.ts` holds its manifest example to what `generateManifest` writes |
 | `builder-frames.md` | `FRAMES` in `src/knowledge/frames.ts` — civic media, practice-first, relational, microgrants, deliberative |
 
 The server reads these live (10-minute cache) as the `rtp://builder/*`
@@ -45,6 +46,7 @@ command). No account needed; the room key is the credential for the wall.
 | `share` `{event_code, project_name, builder_name?, one_liner?, demo_url?, screenshot?, contact_label?, contact_value?, email?, via}` | Pins a project to the wall with the service role: no `owner_id`, no deck, `submitted_via` = `mcp`, `email`, or `host` (the Event Admin page's form). A re-share with the same email and project name replaces the card. |
 | `share` with no `event_code` (or `OPEN`) | The open wall. Needs `email`. The card waits in `open_wall_pending`, a confirmation link is mailed, and `GET ?confirm=<token>` pins it and redirects to `/show/OPEN`. At most three waiting links per address per day. |
 | `room` `{key}` | Everything an outside tool needs to work inside one place. The key is an event code or a studio slug. Returns the room (name, kind, live, place, studio), its wall, its event shelf, and the studio library the key opens. |
+| `offer` `{key, kind, title, summary?, body?, url?, builder_name?, contact?, remix_of?, offer_to_commons?}` | Offers an example, tool, recipe, prompt, or story to a studio's shelf. Inserts a `pending`, studio-private `studio_library_items` row with no `created_by`, tagged `via:mcp`, so it shows in Studio admin → Library → "Offered by members" beside members' own offers. Needs a key that opens the studio's whole shelf. |
 | `studio_item` `{key, id}` | One studio library item in full, under the same access rule as `room` |
 | `civic_endpoints` `{city?}` | Active rows from `city_data_endpoints` through the anon-callable `public_city_data_endpoints()` RPC |
 | `seeds` `{query?, limit?}` / `seed` `{share_slug}` | Shared prompts (`prompts.is_shared`), with `?prompt=<slug>` links back into the Builder |
@@ -102,6 +104,36 @@ day is over.
 
 A room that is no longer live can still be read (the gallery outlives the
 event) but takes no new cards.
+
+## Two doors, one room
+
+Relational Builder and the MCP server are two interfaces onto the same
+build day or studio. What each door does to the room:
+
+| | In Relational Builder | Through the MCP server |
+|---|---|---|
+| Arrive | join link, `?studio=`, `/gallery?shelf=…` | `/s/<key>/mcp` |
+| Read the wall and shelf | the gallery | `get-studio`, `get-studio-item` |
+| Put a build on the wall | Share Live → pin | `share-build` |
+| Offer something to the studio's shelf | Share → "Share it to the studio's gallery" | `offer-to-studio` |
+| Repo norms | written on export and connect | `get-repo-norms` |
+
+Approval follows what is being added, not which door it came through. A
+wall card goes up at once: the room key is the trust, and a host can take
+a card down. A shelf offer always waits for a Studio Admin, and an outside
+offer sits in the same "Offered by members" list. There is no account
+behind it, so the attribution carries the builder's name and, only if
+they offered one, a way to write back.
+
+Hosts get both doors in one place: the Event Admin page and the Studio
+Admin page show the room's MCP address (`RoomMcpAddress`,
+`roomMcpUrl()` in `src/project/mcp-config.ts`) beside the Builder's links.
+The Studio Admin page says plainly that a slug address shows only what
+was shared, and points to a build day's address for the full shelf.
+
+A studio can keep repo norms of its own: tag a library item `repo-norms`
+and `get-repo-norms` serves it after the network's norms on that studio's
+room connections.
 
 ## The open wall
 
