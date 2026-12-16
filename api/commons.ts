@@ -653,7 +653,11 @@ async function storyWall(url: URL): Promise<Response> {
       const own = hasOwnPage(e);
       const who = [e.attribution?.name, e.attribution?.neighborhood].filter(Boolean).join(', ');
       return `<li class="card" id="${esc(e.slug)}">
-<h3>${own ? `<a href="${entryPath(e)}">${esc(e.title)}</a>` : esc(e.title)}</h3>
+<h3>${own
+        ? `<a href="${entryPath(e)}">${esc(e.title)}</a>`
+        : e.source_url
+          ? `<a href="${esc(e.source_url)}" rel="noopener">${esc(e.title)}</a>`
+          : esc(e.title)}</h3>
 ${own
         ? `<p style="font-size:.95rem;color:var(--ink)">${esc(truncate(plainText(text), 260))}</p>`
         : `<div class="prose" style="font-size:.95rem">${renderMarkdown(text)}</div>`}
