@@ -1,10 +1,11 @@
 /**
  * The token contract between generated apps and the kit. The system prompt
  * embeds this template; the model copies its STRUCTURE verbatim into
- * /src/index.css and varies only the VALUES — that's where each project's
- * personality lives (palette, radius, fonts drawn from the place and the
- * person), while the kit's classes (bg-background, text-primary,
- * border-border…) always resolve.
+ * /src/index.css and chooses every VALUE (palette, radius, fonts drawn from
+ * the place and the person), while the kit's classes (bg-background,
+ * text-primary, border-border…) always resolve. The values are the floor of
+ * a project's personality, not the whole of it: shape, texture and the one
+ * local detail come from the prompt's Personality section.
  *
  * The values below are deliberately BLANK — flat neutral gray, no character
  * at all. Models anchor hard on example values, and the previous example
