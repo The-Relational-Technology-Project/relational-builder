@@ -1,6 +1,6 @@
 # Explorations — sovereignty upgrades (discussion, not yet built)
 
-Three directions Josh raised, each a way to loosen dependence on any single
+Four directions Josh raised, each a way to loosen dependence on any single
 vendor or host. The through-line: **none of these should replace the
 zero-setup default** that makes a first build easy (Community Cloud data,
 RTP hosting, the Claude community key). They're *graduation paths* — offered
@@ -120,11 +120,64 @@ clears the bar and the gate is added.
 
 ---
 
+## 4. Local app stores: a place's own publishing process
+
+**Prompt:** Lovable now builds native iOS/Android apps and walks people through
+App Store and Play Store submission
+([docs](https://docs.lovable.dev/features/mobile-apps)). Native apps make less
+sense for local relational tech, so we're not chasing that. The interesting part
+is the *publishing process*: what would it look like if a place, a studio, or a
+network had its own process for taking a newly built tool into its local
+"app store"?
+
+**What Lovable's flow does well** (from their walkthrough video; the app isn't
+open source, only its gpt-engineer ancestor is, and that has none of this):
+
+- **"Likely to be rejected" checks with "Fix all."** The gatekeeper's norms
+  become a checklist the AI can fix *before* submission (missing privacy link,
+  placeholder screen, a permission that doesn't say why).
+- **Honest handoff steps.** For steps that happen in someone else's console it
+  offers "Fill it in" and "Mark completed" rather than pretending to do them.
+- **Real-device testing** before users see it.
+- **A generated listing:** icon, screenshots, short description.
+
+**Where we are:** the studio shelf already *is* a small local app store. Members
+offer a build, it lands `pending`, a Studio Admin approves it onto the shelf
+(`docs/STUDIOS.md`). Repo norms (`get-repo-norms`) and the app icon
+(`src/project/app-icon.ts`) are pieces of a listing and a checklist. What's
+missing is the readiness step, a listing format, and installability.
+
+- **(a) Steward-authored readiness checks.** A studio (or place, or network)
+  writes its own norms; the Builder checks a build against them before an offer
+  and the AI fixes what it can. Candidates: a plain-language privacy note; says
+  why it asks for location or photos; no placeholder screens; names who looks
+  after it and what happens if they move away; someone other than the builder
+  has used it.
+- **(b) A listing format** that says who it's for, who stewards it, where it
+  serves (the place's catchment), and how to reach the builder (`connect:`).
+- **(c) Install to a phone without an app store.** A PWA manifest and icon on
+  published sites so a neighbor can add it to their home screen. Gets the
+  "it's an app on my phone" feeling with no Apple/Google gate.
+- **(d) Relational steps in the stepper.** "Mark completed" for things only
+  people can do: tested with three neighbors, shown at the block meeting,
+  talked with the steward.
+
+**Where it differs:** Apple's review works against the builder. A place's review
+can be a relationship: the steward and the builder meet, the tool gets tried on
+a stoop. Keep a person at the approval step rather than automating it; the
+checks exist to make that conversation better, not to replace it.
+
+**Suggested order:** (c) PWA install (small, useful everywhere) then (a) checks,
+seeded from repo norms, then (b) listing, then (d) once a studio actually
+runs this process and tells us its steps.
+
+---
+
 ## The shared shape
 
-All three are the same move: a **frictionless default** (RTP data, RTP hosting,
+All four are the same move: a **frictionless default** (RTP data, RTP hosting,
 Claude) with a **graduation path** beside it — portable identity, local hosting,
-open models — that a neighborhood can climb as its capacity and values demand.
+open models, a place's own publishing process — that a neighborhood can climb as its capacity and values demand.
 The cheapest first step in each is largely **knowledge + packaging + UX** on
 plumbing we mostly already have, which is where I'd start. The deeper steps
 (shared Habitat org, local-first sync, hosted open model) are real infrastructure
