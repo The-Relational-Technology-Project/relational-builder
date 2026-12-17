@@ -46,6 +46,11 @@ interface MessageInputProps {
    *  exist there yet, so the human-to-human Message mode never applies —
    *  even while a shared project sits open behind the back pill. */
   startsNewProject?: boolean;
+  /** Runs before a reference doc or data file is stored. Those land in the
+   *  open project at once, so the Home lobby uses this to start the new
+   *  project first — otherwise they joined whatever sat behind the back
+   *  pill and were cleared away by the send that started the new one. */
+  onBeforeKeepFiles?: () => void;
 }
 
 export function MessageInput({
@@ -57,6 +62,7 @@ export function MessageInput({
   onModeChange,
   variant = 'chat',
   startsNewProject = false,
+  onBeforeKeepFiles,
 }: MessageInputProps) {
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<ComposerImage[]>([]);
@@ -240,6 +246,13 @@ export function MessageInput({
   }
 
   async function addFiles(files: FileList | File[]) {
+    // What's typed is read now, before any await. Adding a file can swap the
+    // layout and remount this composer; reading the textarea afterwards found
+    // it gone and the draft rebuilt from nothing — one builder wrote her whole
+    // first ask, attached a CSV, and watched it disappear.
+    let draft = textareaRef.current?.value ?? input;
+    const keepsFiles = [...files].some(f => !isImageFile(f) && (isReferenceFile(f) || isDataFile(f)));
+    if (keepsFiles) onBeforeKeepFiles?.();
     const images = [...files].filter(isImageFile).slice(0, MAX_ATTACHMENTS - attachments.length);
     for (const file of images) {
       try {
@@ -277,8 +290,8 @@ export function MessageInput({
     // lost in the move. The draft effect above applies it wherever the
     // composer lands next (and grows + focuses the textarea).
     const appendDraft = (line: string) => {
-      const cur = textareaRef.current?.value ?? '';
-      useChatStore.getState().setDraftMessage(`${cur.trimEnd()}${cur.trim() ? ' ' : ''}${line}`);
+      draft = `${draft.trimEnd()}${draft.trim() ? ' ' : ''}${line}`;
+      useChatStore.getState().setDraftMessage(draft);
     };
     const docs = [...files].filter(f => !isImageFile(f) && isReferenceFile(f));
     for (const file of docs) {

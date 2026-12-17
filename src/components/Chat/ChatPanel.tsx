@@ -554,13 +554,13 @@ export function ChatPanel() {
       currentMode === 'plan' &&
       !attachments?.length &&
       isPlanApproval(content) &&
-      shouldOfferBuild(useChatStore.getState().messages, useProjectStore.getState().getFileCount() > 0)
+      shouldOfferBuild(useChatStore.getState().messages, useProjectStore.getState().getAppFileCount() > 0)
     ) {
       cheerMicrograntBuild();
       noticeBuildDayPlan();
       setMode('build');
       recordBuildEvent('typed_approval', content.trim().slice(0, 60));
-      return handleSend(buildPlanPrompt(useProjectStore.getState().getFileCount() > 0));
+      return handleSend(buildPlanPrompt(useProjectStore.getState().getAppFileCount() > 0));
     }
     // Fix requests (auto or manual) never re-arm the automatic pass. They ride
     // as a user turn so the model acts on them, but render as a Builder note —
@@ -587,7 +587,7 @@ export function ChatPanel() {
     // First build of a project: ask (once) to notify when it's ready — long
     // builds shouldn't require babysitting a spinner
     const isFirstBuild =
-      currentMode === 'build' && useProjectStore.getState().getFileCount() === 0;
+      currentMode === 'build' && useProjectStore.getState().getAppFileCount() === 0;
     if (isFirstBuild) requestBuildNotifyPermission();
 
     // A first build "cooks": the chat hides its churn (streaming files,
@@ -607,7 +607,7 @@ export function ChatPanel() {
     let modelForSend = activeModelId;
     if (!wasFix) {
       const autoDefault = resolveCommunityModelDefault(
-        useProjectStore.getState().getFileCount(),
+        useProjectStore.getState().getAppFileCount(),
         currentMode,
       );
       if (autoDefault) {
@@ -1274,7 +1274,7 @@ export function ChatPanel() {
                 // behind anyone's back. (No-op while both stage models
                 // are the same, since there's nothing to step down to.)
                 const autoDefault = resolveCommunityModelDefault(
-                  useProjectStore.getState().getFileCount(),
+                  useProjectStore.getState().getAppFileCount(),
                   useChatStore.getState().mode,
                 );
                 if (autoDefault?.stage === 'edit') {
@@ -1537,7 +1537,7 @@ export function ChatPanel() {
     setMode('build');
     // On an existing project the plan is a delta — build only it. From
     // scratch, the plan is the whole first build.
-    handleSend(buildPlanPrompt(useProjectStore.getState().getFileCount() > 0));
+    handleSend(buildPlanPrompt(useProjectStore.getState().getAppFileCount() > 0));
   }, [setMode, handleSend]);
 
   const handleStop = useCallback(() => {
@@ -1568,7 +1568,7 @@ export function ChatPanel() {
   // Home: the composer is the hero, embedded in the dashboard.
   // Building: it's the chat input, pinned below the conversation.
   // A project opened with files but no chat yet is still "building".
-  const fileCount = useProjectStore(s => s.getFileCount());
+  const fileCount = useProjectStore(s => s.getAppFileCount());
   const historyOpen = useHistoryStore(s => s.open);
 
   if (messages.length === 0 && fileCount === 0) {

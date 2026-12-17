@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { HomeDashboard } from '@/components/HomeDashboard';
 import { MessageInput } from '@/components/Chat/MessageInput';
 import { useNeedsKey, NeedsKeyHint } from '@/components/Chat/composer-gate';
@@ -31,14 +31,24 @@ export function HomePage() {
   useEffect(() => { setMode('plan'); }, [setMode]);
   const needsKey = useNeedsKey();
 
-  const handleSend = useCallback((content: string, attachments?: string[], opts?: { photos?: QueuedPhoto[] }) => {
+  // A reference doc or data file added here is stored the moment it's
+  // added, so the new project starts then (once), not at send — the send
+  // would otherwise clear the file it was meant to carry.
+  const started = useRef(false);
+  const startFresh = useCallback(() => {
+    if (started.current) return;
+    started.current = true;
     const chosenMode = useChatStore.getState().mode;
     startNewProject();
     // clearMessages resets mode to 'plan' — the person's choice survives
     useChatStore.getState().setMode(chosenMode);
+  }, []);
+
+  const handleSend = useCallback((content: string, attachments?: string[], opts?: { photos?: QueuedPhoto[] }) => {
+    startFresh();
     useChatStore.getState().queueMessage(content, attachments, opts?.photos);
     setView('builder');
-  }, [setView]);
+  }, [setView, startFresh]);
 
   return (
     // Same shell as the empty builder's dashboard: a full-height column the
@@ -57,6 +67,7 @@ export function HomePage() {
               onModeChange={setMode}
               variant="hero"
               startsNewProject
+              onBeforeKeepFiles={startFresh}
             />
             <NeedsKeyHint needsKey={needsKey} />
           </div>

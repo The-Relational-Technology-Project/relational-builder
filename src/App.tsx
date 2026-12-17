@@ -137,7 +137,9 @@ function App() {
 
   // Focused building mode: start-from actions live on the home state,
   // ship actions appear once there's a project to ship
-  const fileCount = useProjectStore(s => s.getFileCount());
+  // App files only: a data file attached on the empty home composer must not
+  // swap the layout out from under the person typing
+  const fileCount = useProjectStore(s => s.getAppFileCount());
   const messageCount = useChatStore(s => s.messages.length);
   const hasProject = fileCount > 0 || messageCount > 0;
 

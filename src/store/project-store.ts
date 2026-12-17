@@ -119,6 +119,11 @@ interface ProjectState {
   /** Least-recently-touched first — the prompt snapshot caches on byte prefix */
   getFilesForPrompt: () => FileEntry[];
   getFileCount: () => number;
+  /** Files that make up an app: everything but the /data/ records a person
+   *  brought (see project/data-files). A CSV attached before the first build
+   *  is not an app yet — layout, first-build and plan-prompt decisions read
+   *  this, so attaching data never flips an empty project into "editing". */
+  getAppFileCount: () => number;
 }
 
 export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
@@ -325,6 +330,7 @@ export const useProjectStore = create<ProjectState>()(persist((set, get) => ({
 
   getFilesForPrompt: () => get().fs.getFilesForPrompt(),
   getFileCount: () => get().fs.getPaths().length,
+  getAppFileCount: () => get().fs.getPaths().filter(p => !p.startsWith('/data/')).length,
 }), {
   name: 'relational-builder-project',
   storage: {
