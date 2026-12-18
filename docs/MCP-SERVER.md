@@ -46,7 +46,7 @@ command). No account needed; the room key is the credential for the wall.
 | `share` `{event_code, project_name, builder_name?, one_liner?, demo_url?, screenshot?, contact_label?, contact_value?, email?, via}` | Pins a project to the wall with the service role: no `owner_id`, no deck, `submitted_via` = `mcp`, `email`, or `host` (the Event Admin page's form). A re-share with the same email and project name replaces the card. |
 | `share` with no `event_code` (or `OPEN`) | The open wall. Needs `email`. The card waits in `open_wall_pending`, a confirmation link is mailed, and `GET ?confirm=<token>` pins it and redirects to `/show/OPEN`. At most three waiting links per address per day. |
 | `room` `{key}` | Everything an outside tool needs to work inside one place. The key is an event code or a studio slug. Returns the room (name, kind, live, place, studio), its wall, its event shelf, and the studio library the key opens. |
-| `offer` `{key, kind, title, summary?, body?, url?, builder_name?, contact?, remix_of?, offer_to_commons?}` | Offers an example, tool, recipe, prompt, or story to a studio's shelf. Inserts a `pending`, studio-private `studio_library_items` row with no `created_by`, tagged `via:mcp`, so it shows in Studio admin → Library → "Offered by members" beside members' own offers. Needs a key that opens the studio's whole shelf. |
+| `offer` `{key, kind, title, summary?, body?, url?, builder_name?, contact?, remix_of?, offer_to_commons?}` | Offers an example, tool, recipe, prompt, or story to a studio's shelf. Inserts a `pending`, studio-private `studio_library_items` row with no `created_by`, tagged `via:mcp`, so it shows in Studio admin → Library → "Offered by members" beside members' own offers. Any key that reaches the studio can offer, a bare slug included: an offer is a gift in, not a look in. |
 | `studio_item` `{key, id}` | One studio library item in full, under the same access rule as `room` |
 | `civic_endpoints` `{city?}` | Active rows from `city_data_endpoints` through the anon-callable `public_city_data_endpoints()` RPC |
 | `seeds` `{query?, limit?}` / `seed` `{share_slug}` | Shared prompts (`prompts.is_shared`), with `?prompt=<slug>` links back into the Builder |
@@ -107,7 +107,14 @@ holds a live event code that names the studio. That is the rule at the
 door already: `claim_studio_intent` approves a key holder into a gated
 studio. A lapsed or archived code, or a bare studio slug, gets only items
 a Studio Admin has shared (`visibility = 'shared'`), unless the studio is
-open. Pending offers never leave. Worth knowing: a code with no expiry is
+open. Pending offers never leave.
+
+Two things every key carries, whatever the shelf's door: the studio's
+principles, and the right to offer. A studio's slug address
+(`/s/<slug>/mcp`) is therefore the one to hand to builders outside it:
+they build by the studio's principles and the commons, and what they
+offer waits for a Studio Admin, while the private shelf stays with
+members. Worth knowing: a code with no expiry is
 a standing key to that studio's library for any AI tool, not only for
 making an account. Give studio codes an expiry, or archive them when the
 day is over.
@@ -138,8 +145,9 @@ they offered one, a way to write back.
 Hosts get both doors in one place: the Event Admin page and the Studio
 Admin page show the room's MCP address (`RoomMcpAddress`,
 `roomMcpUrl()` in `src/project/mcp-config.ts`) beside the Builder's links.
-The Studio Admin page says plainly that a slug address shows only what
-was shared, and points to a build day's address for the full shelf.
+The Studio Admin page says plainly what a slug address carries
+(principles, what was shared, offers in) and points to a build day's
+address for the full shelf.
 
 A studio can keep repo norms of its own: tag a library item `repo-norms`
 and `get-repo-norms` serves it after the network's norms on that studio's

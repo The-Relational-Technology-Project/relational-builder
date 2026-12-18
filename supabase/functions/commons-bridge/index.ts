@@ -280,6 +280,11 @@ async function shareToWall(ev: LiveEvent, input: ShareInput): Promise<{ id: stri
 // approves a key holder into a gated studio). A lapsed code, or a bare
 // studio slug, sees only what a Studio Admin has shared (visibility
 // 'shared'), unless the studio is open. Pending offers never leave.
+//
+// Two things every key carries, whatever the shelf's door: the studio's
+// principles (what it builds by is not a secret, and an outside tool can't
+// build by them unread), and the right to offer. An offer is a gift in,
+// not a look in: it lands pending and a Studio Admin decides.
 
 /** The open wall: a standing room nobody holds a key to (see the migration) */
 const OPEN_WALL = 'OPEN';
@@ -341,7 +346,7 @@ interface LibraryItem {
 
 async function libraryItems(studio: StudioRef, full: boolean, id?: string): Promise<LibraryItem[]> {
   let path = `/studio_library_items?select=${ITEM_COLUMNS}&studio_slug=eq.${encodeURIComponent(studio.slug)}&status=eq.approved&order=sort_order.asc,created_at.asc&limit=300`;
-  if (!full) path += '&visibility=eq.shared';
+  if (!full) path += '&or=(visibility.eq.shared,kind.eq.principle)';
   if (id) path += `&id=eq.${encodeURIComponent(id)}`;
   const res = await fetch(rest(path), { headers: svc() });
   return res.ok ? ((await res.json()) as LibraryItem[]) : [];
@@ -391,9 +396,9 @@ async function describeRoom(key: string): Promise<Record<string, unknown> | null
       // only a live one, or the open wall, takes new cards
       live,
       takes_cards: live || open,
-      // Whoever can read the studio's whole shelf can offer to it; a
-      // Studio Admin still decides what joins
-      takes_offers: Boolean(studio) && r.fullLibrary,
+      // Anyone who reaches a studio can offer to its shelf, private or
+      // not; a Studio Admin decides what joins
+      takes_offers: Boolean(studio),
       event_date: ev?.event_date ?? null,
       place: ev?.location?.label ?? null,
       studio: studio ? { slug: studio.slug, label: studio.label, access: studio.access } : null,
@@ -825,7 +830,6 @@ Deno.serve(async (req: Request) => {
       const r = await resolveRoom(key);
       if (!r) return json({ error: 'No build day or studio goes by that key.' }, 404);
       if (!r.studio) return json({ error: 'This build day does not belong to a studio, so it has no shelf to offer to. Its wall is the place: share the build there.' }, 409);
-      if (!r.fullLibrary) return json({ error: `Offering to ${r.studio.label} needs a live build day code from the studio, or membership through Relational Builder.` }, 403);
       const item = await offerToStudio(r.studio, {
         kind,
         title,

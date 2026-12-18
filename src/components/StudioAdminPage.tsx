@@ -104,10 +104,11 @@ export function StudioAdminPage() {
 
         {current && (
           <RoomMcpAddress roomKey={current.studio_slug}>
-            This address shows only what {current.studio_label} has shared beyond its members. To
-            bring builders with their own tools all the way in (the private shelf, the principles,
-            and offers that land in your "Offered by members" list), hand out a build day's
-            address instead: it is on that event's admin page, and it works while its key is on.
+            Hand this address to builders who work in their own tools. It carries{' '}
+            {current.studio_label}'s principles and whatever you have shared beyond your members,
+            and what they offer lands in your "Offered by members" list for you to decide on. The
+            private shelf stays with members. To open that too, hand out a build day's address
+            instead: it is on that event's admin page, and it works while its key is on.
           </RoomMcpAddress>
         )}
 
